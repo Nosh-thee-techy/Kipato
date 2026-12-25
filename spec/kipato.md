@@ -39,13 +39,13 @@ Private inputs: monthly amounts, issuer signature, any salts or blinding used in
 
 Public inputs, in this order:
 
-1. Worker wallet, encoded as field elements
+1. Worker wallet, split into two 128-bit field elements
 2. Threshold `T` in whole shillings
 3. Month count `N`
-4. First month identifier
-5. Issuer public key
-6. Challenge nonce
-7. Expiry, as a unix timestamp or ledger time chosen in the contract interface
+4. First month identifier as `YYYYMM`
+5. Issuer id, the Poseidon2 digest of the issuer public key
+6. Challenge nonce, split into two 128-bit field elements
+7. Expiry, as a unix timestamp
 
 The circuit checks:
 
