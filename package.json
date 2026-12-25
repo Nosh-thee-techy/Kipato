@@ -9,12 +9,14 @@
     "apps/web"
   ],
   "scripts": {
-    "demo": "node scripts/demo.mjs",
-    "setup": "node scripts/setup.mjs",
-    "test": "npm test --workspace=@kipato/core && npm test --workspace=@kipato/api",
-    "build:contract": "node scripts/build-contract.mjs",
-    "deploy": "node scripts/deploy.mjs",
-    "prove:toy": "node scripts/prove-toy.mjs"
+    "demo": "npx tsx scripts/demo.mjs",
+    "setup": "npx tsx scripts/setup.mjs",
+    "deploy": "npx tsx scripts/deploy.mjs",
+    "start": "node scripts/start.mjs",
+    "test": "npm test --workspace=@kipato/core && npm test --workspace=@kipato/api && cargo test --manifest-path contracts/income_proof/Cargo.toml",
+    "build:contract": "stellar contract build --manifest-path contracts/income_proof/Cargo.toml",
+    "prove:toy": "node scripts/prove-toy.mjs",
+    "prove:income": "node scripts/prove-income.mjs"
   },
   "engines": {
     "node": ">=20"
