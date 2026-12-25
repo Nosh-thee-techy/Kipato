@@ -11,3 +11,5 @@ coverage/
 .DS_Store
 *.log
 apps/web/dist/
+.toolchain-dl/
+circuits/**/target/
