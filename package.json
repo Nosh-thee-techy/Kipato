@@ -13,7 +13,8 @@
     "setup": "node scripts/setup.mjs",
     "test": "npm test --workspace=@kipato/core && npm test --workspace=@kipato/api",
     "build:contract": "node scripts/build-contract.mjs",
-    "deploy": "node scripts/deploy.mjs"
+    "deploy": "node scripts/deploy.mjs",
+    "prove:toy": "node scripts/prove-toy.mjs"
   },
   "engines": {
     "node": ">=20"
