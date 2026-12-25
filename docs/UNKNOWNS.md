@@ -37,7 +37,7 @@ Noir 1.0.0's standard library ships black-box verifiers for:
 
 It does **not** ship Ed25519, which is what Stellar accounts use.
 
-Working choice until the real circuit is measured: **ECDSA secp256k1** over Poseidon2 commitments of monthly totals. The issuer key is not a Stellar account key. This remains open until a proving-time measurement exists.
+Choice used by the income circuit: **ECDSA secp256k1** over Poseidon2 commitments of monthly totals. The issuer key is not a Stellar account key. A local ZK prove of the income circuit took about 18 seconds on this machine with the WASM Barretenberg backend.
 
 ### 4. Can x402 pay a contract address?
 
@@ -80,7 +80,7 @@ The Rules tab still needs reading for eligibility, rules on prior work and AI to
 | --- | --- |
 | Proof system | Noir 1.0.0 + Barretenberg 6.1.0, UltraHonk ZK (`evm`) |
 | On-chain verifier | Nethermind `rs-soroban-ultrahonk` 0.2.0-beta.1, wrapped by Kipato's income-proof contract, pending Resources-tab confirmation |
-| Issuer signatures | ECDSA secp256k1 over Poseidon2 commitments, pending a proving-time measurement |
+| Issuer signatures | ECDSA secp256k1 over Poseidon2 commitments. Local ZK prove about 18 seconds on this machine |
 | x402 payee | Classic G-account until a C-address payment is proven on testnet |
 | Statement samples | Synthetic, labelled, until a redacted real export is available |
 | Official Rules | Unread; must be read before submission |
