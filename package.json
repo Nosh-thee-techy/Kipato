@@ -1,0 +1,25 @@
+{
+  "name": "kipato",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Prove what you earn, without showing everything.",
+  "workspaces": [
+    "packages/core",
+    "services/api",
+    "apps/web"
+  ],
+  "scripts": {
+    "demo": "node scripts/demo.mjs",
+    "setup": "node scripts/setup.mjs",
+    "test": "npm test --workspace=@kipato/core && npm test --workspace=@kipato/api",
+    "build:contract": "node scripts/build-contract.mjs",
+    "deploy": "node scripts/deploy.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@aztec-foundation/bb.js": "6.1.0",
+    "@noir-lang/noir_js": "1.0.0"
+  }
+}
