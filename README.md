@@ -8,9 +8,15 @@ Read [`PRODUCT.md`](PRODUCT.md) first. The build order is in [`BUILD_PLAN.md`](B
 
 ## Status on 25 Dec 2026
 
-Today's target is a toy Noir proof verified on Stellar testnet. The real income circuit is the gate for 26 Dec.
+A toy Noir UltraHonk proof verified on Stellar testnet. The real income circuit is the gate for 26 Dec.
 
-The issuer, when it exists, is **simulated**. Contract IDs are written here only after deploy.
+The toy verifier contract ID is `CDTXK3AIOZDDWTW6VOJJTZFOETNBHC6PPOTOVDHY7TVA4KHEW55OU43H`. The valid proof transaction is `5884dfb0b03e456e9802b6cc1b014ecc78af02dfd65b6b82eace5b7a8d03aa8c`. Details are in [`docs/TESTNET.md`](docs/TESTNET.md).
+
+This toy contract only checks the smoke-test circuit. It is not the income-proof contract.
+
+The issuer, when it exists, is **simulated**.
+
+To rebuild the toy proof on this repo: compile with Noir 1.0.0, then run `node scripts/prove-toy.mjs`. Native `bb` 6.1.0 is pinned, but this machine proves with the matching WASM backend because the native binary crashes here.
 
 ## What is mocked
 
