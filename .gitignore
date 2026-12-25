@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.env
+.env.local
+*.wasm
+target/
+contracts/**/target/
+.stellar/
+deployed.local.json
+coverage/
+.DS_Store
+*.log
+apps/web/dist/
