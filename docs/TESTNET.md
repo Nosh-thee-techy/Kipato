@@ -30,4 +30,41 @@ Explorer:
 - [valid proof](https://stellar.expert/explorer/testnet/tx/5884dfb0b03e456e9802b6cc1b014ecc78af02dfd65b6b82eace5b7a8d03aa8c)
 - [contract](https://lab.stellar.org/r/testnet/contract/CDTXK3AIOZDDWTW6VOJJTZFOETNBHC6PPOTOVDHY7TVA4KHEW55OU43H)
 
-The income-proof contract ID is not written here because that contract is not deployed yet.
+## 25 Dec 2026: income proof
+
+The income circuit, UltraHonk verifier, and income-proof contract were deployed and checked on testnet the same day.
+
+| Item | Value |
+| --- | --- |
+| Network | Stellar testnet |
+| Income circuit | `circuits/income` |
+| Proof size | 8768 bytes |
+| VK size | 1888 bytes |
+| Public inputs | 9 fields (288 bytes) |
+| Local ZK prove | about 18 seconds on this machine, WASM Barretenberg |
+| Deployer public key | `GDK6LLAU64PZIYLKCN3GJJTYSJ7GVML77QDF7OBJUAVCQ5RW464MTEAS` |
+| Admin public key | `GDE2GGNFUCR22P6Q2KMU4ZY25BLGP6SO3Z4UERKVTQL5XPYO6BRY3BZ2` |
+| Income verifier | `CDJ344AB6IEBUUWVW5MQR6HYSY26SY7QQ3CYFHFPPS7IHONOWKRKWFIT` |
+| Income verifier deploy tx | `77ffd43458297d591e6cfac3e69aac63239b202b4c882d025250875e2d8d8166` |
+| Income-proof WASM upload tx | `e20b882d1e57eb540c73a30c3e43e03bbf44a08e55fab01fc66974ec4a7312ee` |
+| Income-proof deploy tx | `3e60dbf7e98c469ad8cb80d1f5eea2166151e5e539753e90844259acd462f7ce` |
+| Income-proof contract | `CADPCX247LOXNLQCUHSINDASBFVGIAEUZP2KCWPLXTSRRTDCUAPUNVKS` |
+| Init tx | `d8184a3e596f2a4cf8905ad3a8c6657e2dac2c098c037335c12d1fca296b8c57` |
+| Add issuer tx | `d1953fdff057899285f5f68faaa94054fb884f293a7bc70b94989a5f0407cf20` |
+| Chebet pass tx | `fc1b7df8d0636b18dead6d92ac06d5021be623bb49df7a4fb0db7c23ff4386bb` |
+| Amina pass tx | `d302744405103ae9bea46550dd6ae330352c820342ca18de5b8b19ed18b238cd` |
+| Demo Chebet pass tx | `6be309d3ab8e8e6b84049ec3ebdf4aa4ad8af42efdfa495efef59e11812fdcef` |
+| Demo Amina pass tx | `615056795d0793a548ab9677badd6d94eed4dde04af9907e675422e339769331` |
+
+A reused nonce was rejected on-chain with contract error `#4`. A wrong wallet was rejected with contract error `#6`. Brian's sample could not produce a proof: the circuit rejected a month below the threshold.
+
+The verifier WASM was already on the ledger from the toy deploy, so this income verifier deploy did not upload it again.
+
+x402 payment hashes are not listed here. The agent and payee accounts have USDC trustlines, but Circle faucet USDC had not arrived when this record was written.
+
+Explorer:
+
+- [income verifier](https://lab.stellar.org/r/testnet/contract/CDJ344AB6IEBUUWVW5MQR6HYSY26SY7QQ3CYFHFPPS7IHONOWKRKWFIT)
+- [income-proof contract](https://lab.stellar.org/r/testnet/contract/CADPCX247LOXNLQCUHSINDASBFVGIAEUZP2KCWPLXTSRRTDCUAPUNVKS)
+- [Chebet pass](https://stellar.expert/explorer/testnet/tx/fc1b7df8d0636b18dead6d92ac06d5021be623bb49df7a4fb0db7c23ff4386bb)
+- [Amina pass](https://stellar.expert/explorer/testnet/tx/d302744405103ae9bea46550dd6ae330352c820342ca18de5b8b19ed18b238cd)
