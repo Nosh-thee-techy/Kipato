@@ -1,0 +1,19 @@
+M-PESA STATEMENT (synthetic)
+Customer: Chebet Kiptoo (invented)
+Phone: 254700000203
+Period: 01 Sep 2026 to 30 Nov 2026
+This is not a real person and not a real statement.
+
+Receipt  Completion time  Details  Status  Paid in  Withdrawn  Balance
+CHB09I01  2026-09-03 09:40  Customer Transfer from 254733000201 - NORTHLINE LABS  Completed  Paid in 52000.00  Balance 61000.00
+CHB09O01  2026-09-04 08:15  Pay Bill to 888401 - RIVERSIDE COURT Acc. RENT  Completed  Withdrawn 15000.00  Balance 46000.00
+CHB09I02  2026-09-17 14:22  Funds received from 254733000202 - CHEBET DESIGN  Completed  Paid in 38000.00  Balance 84000.00
+CHB09O02  2026-09-20 11:06  Pay Bill to 888402 - KPLC PREPAID  Completed  Withdrawn 2200.00  Balance 81800.00
+CHB10I01  2026-10-03 09:12  Customer Transfer from 254733000201 - NORTHLINE LABS  Completed  Paid in 52000.00  Balance 133800.00
+CHB10O01  2026-10-04 08:08  Pay Bill to 888401 - RIVERSIDE COURT Acc. RENT  Completed  Withdrawn 15000.00  Balance 118800.00
+CHB10I02  2026-10-18 16:47  Funds received from 254733000202 - CHEBET DESIGN  Completed  Paid in 33000.00  Balance 151800.00
+CHB10S01  2026-10-26 10:01  Pay Bill to 888403 - MWANGAZA SACCO SAVINGS  Completed  Withdrawn 10000.00  Balance 141800.00
+CHB11I01  2026-11-03 09:28  Customer Transfer from 254733000201 - NORTHLINE LABS  Completed  Paid in 52000.00  Balance 193800.00
+CHB11O01  2026-11-04 08:19  Pay Bill to 888401 - RIVERSIDE COURT Acc. RENT  Completed  Withdrawn 15000.00  Balance 178800.00
+CHB11I02  2026-11-19 15:55  Funds received from 254733000202 - CHEBET DESIGN  Completed  Paid in 40000.00  Balance 218800.00
+CHB11O02  2026-11-22 18:30  Buy Goods to 512401 - NAIVAS  Completed  Withdrawn 7400.00  Balance 211400.00

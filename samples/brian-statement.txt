@@ -1,0 +1,19 @@
+M-PESA STATEMENT (synthetic)
+Customer: Brian Otieno (invented)
+Phone: 254700000202
+Period: 01 Sep 2026 to 30 Nov 2026
+This is not a real person and not a real statement.
+
+Receipt  Completion time  Details  Status  Paid in  Withdrawn  Balance
+BRN09I01  2026-09-04 19:12  Funds received from 254722000201 - SOKO RIDES  Completed  Paid in 16000.00  Balance 18400.00
+BRN09O01  2026-09-06 08:40  Pay Bill to 888301 - FAIDA ROOMS Acc. RENT  Completed  Withdrawn 9000.00  Balance 9400.00
+BRN09I02  2026-09-18 20:05  Funds received from 254722000201 - SOKO RIDES  Completed  Paid in 12000.00  Balance 21400.00
+BRN09O02  2026-09-22 13:11  Buy Airtime  Completed  Withdrawn 500.00  Balance 20900.00
+BRN10I01  2026-10-03 18:55  Funds received from 254722000201 - SOKO RIDES  Completed  Paid in 17000.00  Balance 37900.00
+BRN10O01  2026-10-06 08:22  Pay Bill to 888301 - FAIDA ROOMS Acc. RENT  Completed  Withdrawn 9000.00  Balance 28900.00
+BRN10I02  2026-10-21 21:10  Funds received from 254722000202 - KAZI APP  Completed  Paid in 14000.00  Balance 42900.00
+BRN10O02  2026-10-24 12:08  Buy Goods to 512301 - FOOD  Completed  Withdrawn 3100.00  Balance 39800.00
+BRN11I01  2026-11-05 19:33  Funds received from 254722000201 - SOKO RIDES  Completed  Paid in 14000.00  Balance 53800.00
+BRN11O01  2026-11-06 08:18  Pay Bill to 888301 - FAIDA ROOMS Acc. RENT  Completed  Withdrawn 9000.00  Balance 44800.00
+BRN11I02  2026-11-16 20:41  Funds received from 254722000202 - KAZI APP  Completed  Paid in 8000.00  Balance 52800.00
+BRN11O02  2026-11-19 17:09  Buy Goods to 512309 - JAVA HOUSE  Completed  Withdrawn 1450.00  Balance 51350.00

@@ -1,0 +1,22 @@
+M-PESA STATEMENT (synthetic)
+Customer: Amina Otieno (invented)
+Phone: 254700000201
+Period: 01 Sep 2026 to 30 Nov 2026
+This is not a real person and not a real statement.
+
+Receipt  Completion time  Details  Status  Paid in  Withdrawn  Balance
+AMN09R01  2026-09-02 08:11  Pay Bill to 888201 - GREENVIEW APARTMENTS Acc. RENT  Completed  Withdrawn 15000.00  Balance 8200.00
+AMN09I01  2026-09-05 10:22  Funds received from 254711000201 - WANJIKU STUDIO  Completed  Paid in 18000.00  Balance 26200.00
+AMN09O01  2026-09-08 18:40  Buy Goods to 512201 - MAMA MBOGA KIOSK  Completed  Withdrawn 2400.00  Balance 23800.00
+AMN09I02  2026-09-19 16:05  Customer Transfer from 254711000202 - LAKEPRINT LTD  Completed  Paid in 30000.00  Balance 53800.00
+AMN09O02  2026-09-21 12:14  Pay Bill to 888202 - KPLC PREPAID  Completed  Withdrawn 1800.00  Balance 52000.00
+AMN10R01  2026-10-02 08:09  Pay Bill to 888201 - GREENVIEW APARTMENTS Acc. RENT  Completed  Withdrawn 15000.00  Balance 37000.00
+AMN10I01  2026-10-06 11:18  Funds received from 254711000201 - WANJIKU STUDIO  Completed  Paid in 20000.00  Balance 57000.00
+AMN10O01  2026-10-11 19:02  Buy Goods to 512208 - NAIVAS WESTLANDS  Completed  Withdrawn 6200.00  Balance 50800.00
+AMN10I02  2026-10-20 15:44  Customer Transfer from 254711000202 - LAKEPRINT LTD  Completed  Paid in 27000.00  Balance 77800.00
+AMN10O02  2026-10-22 09:31  Pay Bill to 888203 - SAFARICOM HOME  Completed  Withdrawn 2999.00  Balance 74801.00
+AMN11R01  2026-11-02 08:16  Pay Bill to 888201 - GREENVIEW APARTMENTS Acc. RENT  Completed  Withdrawn 15000.00  Balance 59801.00
+AMN11I01  2026-11-07 10:03  Funds received from 254711000201 - WANJIKU STUDIO  Completed  Paid in 22000.00  Balance 81801.00
+AMN11O01  2026-11-12 13:27  Buy Goods to 512201 - MAMA MBOGA KIOSK  Completed  Withdrawn 2100.00  Balance 79701.00
+AMN11I02  2026-11-21 17:50  Customer Transfer from 254711000202 - LAKEPRINT LTD  Completed  Paid in 28000.00  Balance 107701.00
+AMN11S01  2026-11-25 08:02  Pay Bill to 888204 - MWANGAZA SACCO SAVINGS  Completed  Withdrawn 5000.00  Balance 102701.00
