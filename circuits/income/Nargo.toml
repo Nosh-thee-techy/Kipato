@@ -1,0 +1,8 @@
+[package]
+name = "income"
+type = "bin"
+authors = ["Kipato"]
+compiler_version = ">=1.0.0"
+
+[dependencies]
+poseidon = { path = "../../vendor/poseidon" }
