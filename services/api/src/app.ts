@@ -1,0 +1,252 @@
+import cors from "cors";
+import express, { type Express, type Request, type Response } from "express";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { Keypair } from "@stellar/stellar-sdk";
+import {
+  SIMULATED_ISSUER_LABEL,
+  bytesToHex,
+  hexToBytes,
+  randomBytes,
+  signMonthlyTotals,
+  type SignedIncome,
+} from "@kipato/core";
+import { screenApplicants } from "./agent.js";
+import { verifyOnChain, type IncomeProofBundle } from "./chain.js";
+import { env } from "./env.js";
+import { requireSecret } from "./keys.js";
+import { mountPayment, paymentConfigured } from "./payment.js";
+import { proveIncome, type ProveResult } from "./prover.js";
+
+const samplesDir = join(dirname(fileURLToPath(import.meta.url)), "../../../samples");
+const usedPayments = new Set<string>();
+const hits = new Map<string, { count: number; resetAt: number }>();
+
+export type AppOptions = {
+  requirePayment?: boolean;
+};
+
+function rateLimit(ip: string): boolean {
+  const now = Date.now();
+  const current = hits.get(ip);
+  if (!current || current.resetAt < now) {
+    hits.set(ip, { count: 1, resetAt: now + 60_000 });
+    return true;
+  }
+  current.count += 1;
+  return current.count <= 20;
+}
+
+export async function createApp(options: AppOptions = {}): Promise<Express> {
+  const app = express();
+  app.use(cors());
+  app.use(express.json({ limit: "512kb" }));
+
+  const requirePayment = options.requirePayment ?? true;
+  if (requirePayment) {
+    if (!paymentConfigured()) {
+      app.use("/v1/check", (_req, res) => {
+        res.status(503).json({
+          error: "payment_unconfigured",
+          message: "PAYEE_PUBLIC and FACILITATOR_URL are required for paid checks.",
+        });
+      });
+    } else {
+      mountPayment(app);
+    }
+  }
+
+  app.get("/health", (_req, res) => {
+    res.json({
+      ok: true,
+      simulatedIssuer: true,
+      contractId: env.contractId || null,
+      priceUsd: env.priceUsd,
+      payment: requirePayment && paymentConfigured() ? "live" : "off",
+    });
+  });
+
+  app.get("/samples/:name", (req, res) => {
+    const allowed = new Set(["amina-statement.txt", "brian-statement.txt", "chebet-statement.txt"]);
+    const name = req.params.name ?? "";
+    if (!allowed.has(name)) {
+      res.status(404).json({ error: "unknown sample" });
+      return;
+    }
+    res.type("text/plain").send(readFileSync(join(samplesDir, name), "utf8"));
+  });
+
+  app.post("/v1/wallet-bytes", async (req, res) => {
+    try {
+      const publicKey = String(req.body?.publicKey ?? "");
+      const raw = Keypair.fromPublicKey(publicKey).rawPublicKey();
+      res.json({ walletHex: bytesToHex(Uint8Array.from(raw)) });
+    } catch (error) {
+      res.status(400).json({ error: error instanceof Error ? error.message : "wallet bytes failed" });
+    }
+  });
+
+  app.post("/v1/wallet", async (_req, res) => {
+    try {
+      // Create a testnet wallet in the browser flow. Friendbot funds XLM only.
+      const keypair = Keypair.random();
+      const funded = await fetch(`${env.friendbot}?addr=${keypair.publicKey()}`);
+      if (!funded.ok) throw new Error("friendbot funding failed");
+      res.json({
+        publicKey: keypair.publicKey(),
+        note: "Testnet only. This wallet binds the proof. The secret is not returned.",
+      });
+    } catch (error) {
+      res.status(500).json({ error: error instanceof Error ? error.message : "wallet failed" });
+    }
+  });
+
+  app.post("/v1/challenge", (_req, res) => {
+    // Single-use challenge nonce. The proof is bound to this value.
+    res.json({
+      nonceHex: bytesToHex(randomBytes(32)),
+      expiry: String(Math.floor(Date.now() / 1000) + 60 * 60),
+    });
+  });
+
+  app.post("/v1/issue", async (req: Request, res: Response) => {
+    try {
+      const months = parseMonths(req.body?.months);
+      const wallet = hexToBytes(String(req.body?.walletHex ?? ""));
+      const nonce = hexToBytes(String(req.body?.nonceHex ?? ""));
+      const expiry = BigInt(req.body?.expiry ?? "0");
+      const thresholdKes = BigInt(req.body?.thresholdKes ?? "0");
+      if (wallet.length !== 32 || nonce.length !== 32) throw new Error("wallet and nonce must be 32 bytes");
+      const secretHex = requireSecret("ISSUER_SECRET", env.issuerSecret);
+      const signed = await signMonthlyTotals(
+        months,
+        wallet,
+        nonce,
+        expiry,
+        thresholdKes,
+        hexToBytes(secretHex),
+      );
+      res.json(serializeSigned(signed));
+    } catch (error) {
+      res.status(400).json({ error: error instanceof Error ? error.message : "issue failed" });
+    }
+  });
+
+  app.post("/v1/prove", async (req: Request, res: Response) => {
+    try {
+      const signed = deserializeSigned(req.body?.signed);
+      const proof = await proveIncome({
+        signed,
+        walletHex: String(req.body?.walletHex ?? ""),
+        nonceHex: String(req.body?.nonceHex ?? ""),
+        expiry: String(req.body?.expiry ?? ""),
+        thresholdKes: String(req.body?.thresholdKes ?? ""),
+      });
+      res.json({
+        proof,
+        note: "The proving service saw monthly totals, not the raw statement.",
+      });
+    } catch (error) {
+      res.status(400).json({ error: error instanceof Error ? error.message : "prove failed" });
+    }
+  });
+
+  app.post("/v1/agent/screen", async (req: Request, res: Response) => {
+    try {
+      const criteria = String(req.body?.criteria ?? "3x rent of 15000 for 3 months");
+      const applicants = Array.isArray(req.body?.applicants) ? req.body.applicants : [];
+      const result = await screenApplicants(criteria, applicants);
+      res.json(result);
+    } catch (error) {
+      res.status(500).json({ error: error instanceof Error ? error.message : "screen failed" });
+    }
+  });
+
+  app.post("/v1/verify", (req, res) => {
+    void handleCheck(req, res, false);
+  });
+
+  app.post("/v1/check", (req, res) => {
+    void handleCheck(req, res, requirePayment);
+  });
+
+  return app;
+}
+
+async function handleCheck(req: Request, res: Response, paid: boolean) {
+  try {
+    const ip = req.ip ?? "unknown";
+    if (!rateLimit(ip)) {
+      res.status(429).json({ error: "rate limit" });
+      return;
+    }
+    const proof = req.body?.proof as ProveResult;
+    if (paid) {
+      const paymentId = String(req.headers["payment-signature"] ?? req.headers["x-payment"] ?? proof.nonceHex);
+      // One proof per payment / nonce.
+      if (usedPayments.has(paymentId)) {
+        res.status(409).json({ error: "payment or nonce already used" });
+        return;
+      }
+      usedPayments.add(paymentId);
+    }
+    const bundle: IncomeProofBundle = {
+      expectedWalletHex: String(req.body?.expectedWalletHex ?? proof.walletHex),
+      walletHex: proof.walletHex,
+      thresholdKes: proof.thresholdKes,
+      nMonths: proof.nMonths,
+      firstMonth: proof.firstMonth,
+      issuerIdHex: proof.issuerIdHex,
+      nonceHex: proof.nonceHex,
+      expiry: proof.expiry,
+      proofHex: proof.proofHex,
+      publicInputsHex: proof.publicInputsHex,
+    };
+    const chain = await verifyOnChain(bundle);
+    res.json({
+      pass: chain.pass,
+      thresholdKes: proof.thresholdKes,
+      nMonths: proof.nMonths,
+      issuerLabel: proof.issuerLabel ?? SIMULATED_ISSUER_LABEL,
+      txHash: chain.txHash,
+      explorer: chain.explorer,
+      contractId: env.contractId,
+      learned: "pass or fail for the threshold, and who signed the underlying data",
+    });
+  } catch (error) {
+    res.status(500).json({ error: error instanceof Error ? error.message : "check failed" });
+  }
+}
+
+function parseMonths(value: unknown): { month: string; amountKes: bigint }[] {
+  if (!Array.isArray(value) || value.length === 0) throw new Error("months are required");
+  return value.map((item) => {
+    const month = String(item?.month ?? "");
+    const amountKes = BigInt(item?.amountKes ?? "");
+    if (!/^\d{4}-\d{2}$/.test(month)) throw new Error("month must be YYYY-MM");
+    if (amountKes < 0n) throw new Error("amountKes must be a whole number");
+    return { month, amountKes };
+  });
+}
+
+function serializeSigned(signed: SignedIncome) {
+  return {
+    ...signed,
+    months: signed.months.map((month) => ({
+      month: month.month,
+      amountKes: month.amountKes.toString(),
+    })),
+  };
+}
+
+function deserializeSigned(value: SignedIncome & { months: { month: string; amountKes: string }[] }): SignedIncome {
+  return {
+    ...value,
+    simulated: true,
+    months: value.months.map((month) => ({
+      month: month.month,
+      amountKes: BigInt(month.amountKes),
+    })),
+  };
+}

@@ -1,0 +1,93 @@
+import {
+  Contract,
+  Keypair,
+  Networks,
+  TransactionBuilder,
+  nativeToScVal,
+  rpc,
+  scValToNative,
+} from "@stellar/stellar-sdk";
+import { hexToBytes } from "@kipato/core";
+import { env } from "./env.js";
+
+const networkPassphrase = Networks.TESTNET;
+
+export type IncomeProofBundle = {
+  expectedWalletHex: string;
+  walletHex: string;
+  thresholdKes: string;
+  nMonths: number;
+  firstMonth: number;
+  issuerIdHex: string;
+  nonceHex: string;
+  expiry: string;
+  proofHex: string;
+  publicInputsHex: string;
+};
+
+export type ChainVerifyResult = {
+  pass: boolean;
+  txHash: string;
+  explorer: string;
+};
+
+function bytesVal(hex: string) {
+  return nativeToScVal(Buffer.from(hexToBytes(hex)), { type: "bytes" });
+}
+
+export async function verifyOnChain(proof: IncomeProofBundle): Promise<ChainVerifyResult> {
+  if (!env.contractId) throw new Error("CONTRACT_ID is not set. Run npm run setup.");
+  if (!env.deployerSecret) throw new Error("DEPLOYER_SECRET is not set. Run npm run setup.");
+
+  const server = new rpc.Server(env.rpc);
+  const source = Keypair.fromSecret(env.deployerSecret);
+  const account = await server.getAccount(source.publicKey());
+  const contract = new Contract(env.contractId);
+
+  const tx = new TransactionBuilder(account, {
+    fee: "1000000",
+    networkPassphrase,
+  })
+    .addOperation(
+      contract.call(
+        "verify",
+        bytesVal(proof.expectedWalletHex),
+        bytesVal(proof.walletHex),
+        nativeToScVal(BigInt(proof.thresholdKes), { type: "u64" }),
+        nativeToScVal(proof.nMonths, { type: "u32" }),
+        nativeToScVal(proof.firstMonth, { type: "u32" }),
+        bytesVal(proof.issuerIdHex),
+        bytesVal(proof.nonceHex),
+        nativeToScVal(BigInt(proof.expiry), { type: "u64" }),
+        bytesVal(proof.proofHex),
+        bytesVal(proof.publicInputsHex),
+      ),
+    )
+    .setTimeout(60)
+    .build();
+
+  const prepared = await server.prepareTransaction(tx);
+  prepared.sign(source);
+  const sent = await server.sendTransaction(prepared);
+  if (sent.status === "ERROR") {
+    throw new Error(`contract submit failed: ${sent.errorResult?.toXDR("base64") ?? sent.status}`);
+  }
+
+  const hash = sent.hash;
+  for (let i = 0; i < 30; i += 1) {
+    const got = await server.getTransaction(hash);
+    if (got.status === "SUCCESS") {
+      const value = got.returnValue ? scValToNative(got.returnValue) : null;
+      return {
+        pass: Boolean(value?.pass ?? true),
+        txHash: hash,
+        explorer: `https://stellar.expert/explorer/testnet/tx/${hash}`,
+      };
+    }
+    if (got.status === "FAILED") {
+      throw new Error("contract verification transaction failed");
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
+  throw new Error("timed out waiting for Stellar confirmation");
+}
