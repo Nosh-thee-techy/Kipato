@@ -16,7 +16,13 @@ enum DataKey {
     Verifier,
     Issuer(BytesN<32>),
     Nonce(BytesN<32>),
+    Receipt(BytesN<32>),
 }
+
+/// Keep receipts and used nonces alive for about 30 days of ledgers.
+/// Persistent storage expires unless the TTL is extended.
+const RECEIPT_TTL_THRESHOLD: u32 = 100_000;
+const RECEIPT_TTL_EXTEND_TO: u32 = 535_000;
 
 #[contracterror]
 #[derive(Copy, Clone, Debug, Eq, PartialEq)]
@@ -40,6 +46,19 @@ pub struct VerifyResult {
     pub threshold_kes: u64,
     pub n_months: u32,
     pub issuer_id: BytesN<32>,
+}
+
+/// Public, pseudonymous record of a successful check.
+/// A landlord can read this without a wallet. It does not contain amounts from the statement.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Receipt {
+    pub wallet: BytesN<32>,
+    pub threshold_kes: u64,
+    pub n_months: u32,
+    pub first_month: u32,
+    pub issuer_id: BytesN<32>,
+    pub verified_at: u64,
 }
 
 #[contract]
@@ -138,6 +157,11 @@ impl IncomeProof {
             .unwrap_or(false)
     }
 
+    /// Free read of a stored receipt. Unknown nonces return None so a passport link can say "not found".
+    pub fn get_receipt(env: Env, nonce: BytesN<32>) -> Option<Receipt> {
+        env.storage().persistent().get(&DataKey::Receipt(nonce))
+    }
+
     /// Verify a threshold proof and record the receipt.
     /// `expected_wallet` is the wallet the verifier asked about.
     pub fn verify(
@@ -216,6 +240,27 @@ impl IncomeProof {
         env.storage()
             .persistent()
             .set(&DataKey::Nonce(nonce.clone()), &true);
+        // Persistent entries expire. Extend the nonce so a replay stays blocked.
+        env.storage()
+            .persistent()
+            .extend_ttl(&DataKey::Nonce(nonce.clone()), RECEIPT_TTL_THRESHOLD, RECEIPT_TTL_EXTEND_TO);
+
+        // Store the public receipt under the nonce so a passport link can read it later.
+        let receipt = Receipt {
+            wallet: wallet.clone(),
+            threshold_kes,
+            n_months,
+            first_month,
+            issuer_id: issuer_id.clone(),
+            verified_at: env.ledger().timestamp(),
+        };
+        env.storage()
+            .persistent()
+            .set(&DataKey::Receipt(nonce.clone()), &receipt);
+        // Same TTL rule as the nonce: a receipt that expires cannot be shown to a landlord.
+        env.storage()
+            .persistent()
+            .extend_ttl(&DataKey::Receipt(nonce), RECEIPT_TTL_THRESHOLD, RECEIPT_TTL_EXTEND_TO);
 
         env.events().publish(
             (Symbol::new(&env, "verified"), wallet.clone()),
