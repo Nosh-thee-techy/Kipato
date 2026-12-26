@@ -9,7 +9,7 @@ const TOURS: Record<Role, { title: string; copy: string }[]> = {
     },
     {
       title: "Open a statement privately",
-      copy: "Pick Chebet, Amina or Brian, or drop your own text file. You will see monthly income here. That view is only for you.",
+      copy: "Start with orders, then open Wanjiru, Chebet, Amina or Brian. Loans and refunds stay out of provable income. That view is only for you.",
     },
     {
       title: "Prove a threshold, not a life story",

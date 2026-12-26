@@ -6,6 +6,7 @@ import { LoginPage } from "./pages/LoginPage";
 import { WorkerPage } from "./pages/WorkerPage";
 import { VerifierPage } from "./pages/VerifierPage";
 import { AgentPage } from "./pages/AgentPage";
+import { PassportPage } from "./pages/PassportPage";
 
 export function App() {
   const location = useLocation();
@@ -20,6 +21,7 @@ export function App() {
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/p/:nonce" element={<PassportPage />} />
         <Route
           path="/app/worker"
           element={
