@@ -1,116 +1,90 @@
-# Kipato
+# Kipato: sell, understand, prove, get access
 
-Working name. "Kipato" is Swahili for income.
+*Kipato* is Swahili for income. This is the brief: the problem, who it is for, and what we are building. The technical plan is in [`docs/BUILD_SPEC.md`](docs/BUILD_SPEC.md).
 
 ## In one line
 
-Kipato lets a freelancer, creative or gig worker prove "I earn at least KES X a month" to a landlord, SACCO or lender, without handing over their M-Pesa statements. The verifier's AI agent checks the claim on Stellar and pays a small fee for each check.
+Kipato helps a seller who earns through M-Pesa verify her orders, understand her money, and prove what she earns to a landlord or lender, without handing over her statement.
 
-## The problem
+## The person: Wanjiru
 
-Most people in Kenya earn without a payslip. In 2024, informal work made up about 86% of all jobs in sub-Saharan Africa ([Brookings, citing ILO](https://www.brookings.edu/articles/rethinking-informality-in-africa/)). Many freelancers, creatives and gig workers earn steadily, but the money arrives as scattered M-Pesa payments.
+Wanjiru sells shoes on TikTok and Instagram. Customers pay by M-Pesa. She has no payslip.
 
-When they need to be believed, to rent a home, get a loan, apply for a mortgage or win funding, they face a bad choice:
+Her problems, in her order:
 
-- Share the full statement. It shows every contact, purchase and debt. A PDF is also easy to edit, so careful verifiers don't fully trust it.
-- Share nothing. They get turned down, or asked for more.
+1. **Is this payment real?** Fake M-Pesa messages and reused codes cost her stock.
+2. **Where does my money go?** Sales, supplier payments, loans and personal spending are one stream.
+3. **How do I prove I earn enough?** A landlord asks for three months of statements. That shows every customer, supplier and personal payment.
+4. **How do I get ahead?** Saving, and one day a loan or a mortgage, need someone to trust her numbers.
 
-The other side has the mirror problem. A property manager or SACCO officer with a pile of applications has no cheap, trustworthy way to check what they are told.
+## The problem, in short
 
-The pressure on lenders is growing. Kenyan regulators have proposed requiring lenders to document that a borrower can repay ([TechCabal](https://techcabal.com/2026/04/21/kenya-wants-lenders-to-prove-borrowers-can-repay-before-approving-loans/)). Digital lenders often approve loans from mobile money activity with little verification of income ([TechCabal](https://techcabal.com/2026/04/27/the-next-wave-kenya-will-make-small-loans-harder-to-justify/)). Banks such as KCB are moving to serve informal earners using M-Pesa activity as evidence ([The Star](https://www.the-star.co.ke/business/2026-05-02-kcb-shifts-mortgage-model-to-tap-smes-gig-economy)).
+Most people in Kenya earn without a payslip. In 2024 informal work was about 86% of jobs in sub-Saharan Africa ([Brookings, citing ILO](https://www.brookings.edu/articles/rethinking-informality-in-africa/)). Many earn steadily, but the evidence is scattered M-Pesa payments.
 
-What we have not verified: how Kenyan landlords actually screen tenants, and whether anyone would pay per check. Both are assumptions we are testing with real people.
+The two ways to prove it today both fail her. A statement over-shares: it shows everyone she pays and everyone who pays her. A screenshot or a text under-proves: it is easy to fake, so it is not trusted.
 
-## Who it is for
+Pressure on lenders is growing. Kenyan regulators have proposed requiring lenders to document that a borrower can repay ([TechCabal](https://techcabal.com/2026/04/21/kenya-wants-lenders-to-prove-borrowers-can-repay-before-approving-loans/)). Digital lenders often approve from mobile money activity with little income verification ([TechCabal](https://techcabal.com/2026/04/27/the-next-wave-kenya-will-make-small-loans-harder-to-justify/)). Banks such as KCB are moving toward informal earners using M-Pesa activity as evidence ([The Star](https://www.the-star.co.ke/business/2026-05-02-kcb-shifts-mortgage-model-to-tap-smes-gig-economy)).
 
-The worker (our user). A freelancer, creative or gig worker in Nairobi with a smartphone, paid mostly through M-Pesa. They need to be believed, first for renting a home, later for loans and funding.
+## What Kipato does: four steps
 
-The verifier (our customer). A property manager, landlord, SACCO, lender or funder who has to decide quickly and wants proof, not promises.
+1. **Verify.** She pastes the buyer's chat and the M-Pesa message. Kipato says RELEASE, REVIEW or HOLD, and says why. If her statement is loaded, a match is confirmed against it.
+2. **Understand.** Her statement is read on her phone. Each incoming payment is labelled sale, own transfer, loan or refund. She sees money in and out by week, her restock cycle, and a suggested split between restock, personal and savings. She can ask her money questions in plain words. Only real sales count as income.
+3. **Prove.** She picks a claim, such as "at least KES 45,000 a month for 3 months". A zero-knowledge proof shows the claim is true and reveals nothing else. The proof is verified by a smart contract on Stellar.
+4. **Share.** She gets a link and a QR code. A landlord opens it, with no app, no wallet and no payment, and sees a tick: "Earns at least KES X a month for N months. Signed by [signer]. Checked on Stellar." The link is her **passport**.
 
-Not for yet: feature-phone and USSD users, salaried employees, and people who need a full credit assessment.
+## Who checks, and how
 
-## What already exists, and how this differs
+- **One landlord or lender:** opens the link. That is all.
+- **An institution screening many people:** uses the verifier console, or an **agent** that sets the threshold from messy criteria, requests proofs, pays a small USDC fee per check over x402, and returns a shortlist with receipts. The agent saves time. The proof, not the AI, decides trust.
 
-- Payslips. Most of our users don't have them.
-- Full statements. They over-share and can be edited.
-- Lenders' own scoring from M-Pesa data. It is automatic and opaque to the applicant, with little income verification.
-- Rent-payment records. Platforms like Nesti build credit records from rent paid through their platform ([WeAreTech Africa](https://www.wearetech.africa/en/fils-uk/tech-stars/kenya-david-kimani-s-nesti-turns-rent-payments-into-credit-scores-to-expand-access-to-loans)).
+## Where AI and agent payments fit
 
-Kipato proves income coming in, from any statement, reveals only whether a threshold is met, can be checked by any verifier on Stellar, and does not require the worker to use a particular platform. Platforms like Nesti, and tools like OrderVerify that verify individual sales, could later become the trusted signers of the data. They are complements, not rivals.
-
-## The solution
-
-### For the worker
-
-1. Open their M-Pesa statement privately on their own phone. Nothing is uploaded.
-2. See an income profile: monthly income and how steady it is.
-3. Receive a signed summary of the monthly totals from an issuer. In this demo the issuer is simulated.
-4. When asked, prove "at least KES X a month for the last N months" without showing amounts, clients or transactions.
-
-### For the verifier
-
-1. State what is needed, for example "three times the rent, for three months".
-2. Their agent asks each applicant for a proof and pays a small fee per check.
-3. The proof is verified on Stellar, and the transaction is kept as a receipt for the file.
-4. The agent returns a shortlist with a plain-language explanation.
-
-What the verifier learns: pass or fail for their threshold, and who signed the underlying data. Nothing else.
-
-## How AI and agent payments fit
-
-- The agent belongs to the verifier. It is useful when one person screens many applicants.
-- Its work: turn messy criteria ("3x rent, no gaps") into a threshold, request proofs, pay for each, verify on-chain, and summarise.
-- The payment: a micro-fee of a few cents in USDC for each check, sent over x402 on Stellar, plus the normal network fee. The amount is configurable.
-- Spending cap: enforced in the agent's code, not on-chain.
-- AI never decides trust. The cryptographic proof does. The agent also has a rule-based mode, so the demo runs without any AI key.
-- No AI on the worker side in this version, so statements stay on the device.
+- **On her side, no AI model sees her statement.** Parsing, labelling, order checks and "ask your money" run on her device with rules.
+- **On the institution side, an agent** turns criteria into a threshold, screens applicants, pays per check and writes a one-line explanation. It runs in rule-based mode with no key, and in LLM mode with one.
+- **Payments:** USDC over x402 on Stellar. The agent pays the service 0.01 USDC per check. Its spending cap lives in the agent's code.
 
 ## Why Stellar
 
-- Cheap, fast settlement makes cents-level payments per check practical.
-- USDC and x402 give agents a way to pay without accounts or billing.
-- A Soroban contract verifies the proof, so any verifier can check the result without trusting us.
-- Other contracts can later build on the verified result.
+- A Soroban contract verifies the zero-knowledge proof on-chain, so the check does not depend on our server being honest.
+- USDC micro-payments over x402 make a per-check fee practical.
+- Fees are low enough for this to work at small scale.
 
-## What we are building for the hackathon
+## What exists elsewhere, and the difference
 
-Must: statement to income profile, income proof verified on a Soroban contract, a verifier page.
+- **Zero-knowledge income proofs** exist for gig workers elsewhere (for example Acre on Algorand, and zkTLS income tools). Kipato's difference is Stellar, M-Pesa data, and a loop that starts with the seller's daily problem rather than a one-off proof.
+- **Nesti** turns rent payments into a credit record. Kipato is a neighbour, not a copy: it covers the earner's income. Nesti could be a future signer or data source.
+- **OrderVerify** (the author's earlier project) checks one payment before dispatch. Kipato reuses the idea, rewritten here, so verified orders feed the income proof.
 
-Should: the verifier's agent pays per check over x402 and screens several applicants.
+## What we build for the hackathon
 
-Could: a suggested needs, wants and savings split shown on the profile.
+**Built and live on testnet:** the income circuit, the on-chain verifier, the income-proof contract, the statement parser, the income profile, the x402-paid check and a rule-based agent.
 
-Roadmap, not built:
+**Building now (see the build spec):** order verification, income labelling and money-flow views, the shareable passport link, on-chain receipts, a settled x402 payment, an LLM mode for the agent, and ask-your-money.
 
-- A pay link that splits incoming money automatically, as a smart contract.
-- Saving in stablecoins and investing through Stellar's lending and yield products.
-- Rent-payment and verified-sales claims from platforms like Nesti and OrderVerify.
-- Chama and group savings.
-- Stronger claims for mortgages and funders.
-- USSD access.
+**Shown in the pitch, not built:** saving in stablecoins on Stellar, investing, a creator campaign credential (private, no amounts), mortgage-grade claims that need debts and longer history.
+
+**Not planned:** a credit score. There is no repayment data to support one, and a made-up number would mislead. The passport shows verified claims, which we call her *standing*.
 
 ## Honest limits
 
-- The issuer is simulated. It signs whatever it is given. Real use needs a signer who sees the source data, such as Safaricom, an aggregator or a platform.
-- Proving runs on our backend, which sees the monthly totals but never the raw statement.
-- A threshold proof reveals that the worker clears the threshold.
-- This is not a credit score and does not replace a lender's own affordability check.
-- Demand and willingness to pay are unproven.
-- Statement parsing depends on the layout and is tested only on the samples we have.
-- Smartphone only, testnet only.
+- **The signer is simulated.** The proof is only as trustworthy as who signs the data. Real signers would be Safaricom, an aggregator, or a platform. This is the key open problem and the README says so.
+- **Statements and orders in the demo are invented.** A real redacted Safaricom export has not been tested.
+- **The on-chain receipt is public.** It shows a wallet, a threshold, a month count and a signer. Use a fresh wallet per claim.
+- **Demand is unvalidated.** Whether landlords will accept a link, and whether anyone pays per check, is untested.
+- **Testnet only.**
+- Whether courts or lenders accept mobile-money evidence by itself is unsettled. One news report suggested not. We have not verified it.
 
 ## Principles
 
-- The statement never leaves the device.
-- Money is stored as whole numbers, never decimals.
-- Anything simulated is labelled as simulated, in the app and in the README.
-- Nothing is invented: no addresses, contract IDs or transaction hashes until they exist.
-- Only work done during the hackathon is scored, so this is a new repository. The statement-parsing approach is adapted from the author's earlier project, Mshahara, and rewritten here.
+- The statement stays on her device.
+- Say what is simulated.
+- A proof reveals the claim and nothing else.
+- Do not invent numbers, scores or hashes.
+- The landlord's experience must be one link.
 
 ## What a judge can check
 
-- One command starts the demo.
-- A sample statement produces a profile and a proof.
-- The verifier page shows a pass.
-- The agent demo screens three applicants and shows transaction hashes on Stellar testnet.
-- Contract IDs are listed in the README.
+- Contract IDs and transaction hashes in `docs/TESTNET.md`, each resolvable on a testnet explorer.
+- A passport link that opens with no login and reads the receipt from the contract.
+- A paid x402 check and its settlement hash, or an honest note that none exists.
+- Tests that include the failing cases, and one command to run the demo.
