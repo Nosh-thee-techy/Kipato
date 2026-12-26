@@ -5,6 +5,10 @@ export * from "./parse.js";
 export * from "./issuer.js";
 export * from "./poseidon.js";
 export * from "./profile.js";
+export * from "./classify.js";
+export * from "./orders.js";
+export * from "./flow.js";
+export * from "./ask.js";
 // Keep the old SHA-256 helpers available without clashing with the Poseidon2 summary.
 export {
   commitMonth,

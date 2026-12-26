@@ -1,0 +1,23 @@
+M-PESA STATEMENT (synthetic)
+Customer: Wanjiru Njeri (invented)
+Phone: 254700000210
+Period: 01 Sep 2026 to 30 Nov 2026
+This is not a real person and not a real statement.
+
+Receipt  Completion time  Details  Status  Paid in  Withdrawn  Balance
+WAN09SL001  2026-09-04 10:12  Funds received from 254711000301 - ACHIENG BUYER  Completed  Paid in 18000.00  Balance 22000.00
+WAN09SL002  2026-09-18 16:40  Customer Transfer from 254711000302 - OTIENO BUYER  Completed  Paid in 14000.00  Balance 36000.00
+WAN09LN001  2026-09-20 08:05  Fuliza M-PESA loan received  Completed  Paid in 12000.00  Balance 48000.00
+WAN09OW001  2026-09-21 09:11  Customer Transfer from 254700000210 - WANJIRU NJERI  Completed  Paid in 5000.00  Balance 53000.00
+WAN09RF001  2026-09-22 11:30  Refund from 512210 - RETURNED SHOES  Completed  Paid in 3500.00  Balance 56500.00
+WAN09SP001  2026-09-06 12:00  Pay Bill to 888210 - EASTLEIGH SHOE SUPPLIER  Completed  Withdrawn 16000.00  Balance 6000.00
+WAN09RT001  2026-09-08 08:10  Pay Bill to 888211 - RIVER ROAD STALL RENT  Completed  Withdrawn 8000.00  Balance 14000.00
+WAN10SL001  2026-10-05 10:18  Funds received from 254711000301 - ACHIENG BUYER  Completed  Paid in 17000.00  Balance 42000.00
+WAN10SL002  2026-10-19 15:22  Customer Transfer from 254711000303 - NJOKI BUYER  Completed  Paid in 15000.00  Balance 57000.00
+WAN10SP001  2026-10-07 12:04  Pay Bill to 888210 - EASTLEIGH SHOE SUPPLIER  Completed  Withdrawn 15500.00  Balance 26500.00
+WAN10RT001  2026-10-08 08:14  Pay Bill to 888211 - RIVER ROAD STALL RENT  Completed  Withdrawn 8000.00  Balance 18500.00
+WAN11SL001  2026-11-06 10:09  Funds received from 254711000301 - ACHIENG BUYER  Completed  Paid in 19000.00  Balance 48000.00
+WAN11SL002  2026-11-20 17:01  Customer Transfer from 254711000302 - OTIENO BUYER  Completed  Paid in 16000.00  Balance 64000.00
+WAN11SP001  2026-11-08 12:11  Pay Bill to 888210 - EASTLEIGH SHOE SUPPLIER  Completed  Withdrawn 17000.00  Balance 31000.00
+WAN11RT001  2026-11-09 08:20  Pay Bill to 888211 - RIVER ROAD STALL RENT  Completed  Withdrawn 8000.00  Balance 23000.00
+WAN11WG001  2026-11-21 19:40  Buy Goods to 512211 - NAIVAS  Completed  Withdrawn 4200.00  Balance 59800.00
