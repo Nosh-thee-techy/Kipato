@@ -1,73 +1,158 @@
 import { useEffect, useMemo, useState } from "react";
+import QRCode from "qrcode";
 import {
+  askMoney,
   buildIncomeProfile,
+  checkOrder,
   formatKes,
+  labelStatement,
   lastNMonths,
+  ownNumberFromStatement,
   parseStatementText,
+  restockCycleDays,
+  weeklyInOut,
+  type IncomeLabel,
   type IncomeProfile,
+  type OrderCheck,
+  type StatementTx,
 } from "@kipato/core/browser";
 import { api, jsonBody } from "../api";
-import { portraitFor, readSession } from "../auth";
+import { readSession } from "../auth";
 import { DashboardShell } from "../components/DashboardShell";
 
-const SAMPLES = [
-  { id: "chebet-statement.txt", name: "Chebet Kiptoo", work: "Design freelancer · Nairobi" },
-  { id: "amina-statement.txt", name: "Amina Otieno", work: "Writer · Nairobi" },
-  { id: "brian-statement.txt", name: "Brian Otieno", work: "Gig worker · Nairobi" },
-];
+type Tab = "orders" | "money" | "prove" | "passport";
+type ClaimKind = "rent" | "supplier" | "custom";
+type StoredOrder = OrderCheck & { chat: string; sms: string };
+type PassportRecord = {
+  name: string;
+  claim: string;
+  nonceHex: string;
+  txHash: string;
+  link: string;
+  thresholdKes: string;
+  nMonths: number;
+  createdAt: string;
+};
 
-function statementPreview(text: string) {
-  const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
-  const customer = lines.find((line) => line.startsWith("Customer:"))?.replace("Customer:", "").trim() ?? "Your statement";
-  const period = lines.find((line) => line.startsWith("Period:"))?.replace("Period:", "").trim() ?? "On this device";
-  const rows = lines.filter((line) => /\d{4}-\d{2}-\d{2}/.test(line)).slice(0, 5);
-  return { customer, period, rows, count: lines.filter((line) => /\d{4}-\d{2}-\d{2}/.test(line)).length };
+const LABELS: IncomeLabel[] = ["sale", "own", "loan", "refund", "other"];
+const LABEL_COPY: Record<IncomeLabel, string> = {
+  sale: "Sale",
+  own: "Own transfer",
+  loan: "Loan",
+  refund: "Refund",
+  other: "Other",
+};
+
+function readStore<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeStore(key: string, value: unknown) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Private mode can block storage. The current session still works.
+  }
 }
 
 export function WorkerPage() {
   const session = readSession();
+  const [tab, setTab] = useState<Tab>("orders");
+  const [chat, setChat] = useState("");
+  const [sms, setSms] = useState("");
+  const [orderResult, setOrderResult] = useState<OrderCheck | null>(null);
+  const [orders, setOrders] = useState<StoredOrder[]>(() => readStore("kipato-orders", []));
   const [text, setText] = useState("");
-  const [sampleId, setSampleId] = useState(session?.sample ?? "");
-  const [showRaw, setShowRaw] = useState(false);
-  const [showProof, setShowProof] = useState(false);
-  const [dragOver, setDragOver] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [overrides, setOverrides] = useState<Record<string, IncomeLabel>>(() => readStore("kipato-labels", {}));
+  const [ask, setAsk] = useState("");
+  const [askAnswer, setAskAnswer] = useState("");
+  const [claimKind, setClaimKind] = useState<ClaimKind>("rent");
+  const [rent, setRent] = useState("15000");
+  const [multiple, setMultiple] = useState("3");
+  const [monthsN, setMonthsN] = useState("3");
+  const [customThreshold, setCustomThreshold] = useState("30000");
   const [wallet, setWallet] = useState<{ publicKey: string; walletHex: string } | null>(null);
-  const [proofJson, setProofJson] = useState("");
-  const [threshold, setThreshold] = useState("45000");
+  const [progress, setProgress] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [passport, setPassport] = useState<PassportRecord | null>(() => readStore("kipato-passport", null));
+  const [standing, setStanding] = useState<PassportRecord[]>(() => readStore("kipato-standing", []));
+  const [qr, setQr] = useState("");
+  const [copied, setCopied] = useState(false);
 
-  const profile: IncomeProfile | null = useMemo(() => {
-    if (!text.trim()) return null;
-    return buildIncomeProfile(parseStatementText(text));
-  }, [text]);
+  const txs: StatementTx[] = useMemo(() => (text.trim() ? parseStatementText(text) : []), [text]);
+  const ownNumber = ownNumberFromStatement(text);
+  const verifiedReceipts = orders.filter((order) => order.confirmedOnStatement && order.receipt).map((order) => order.receipt!);
+  const labels = useMemo(
+    () => labelStatement(txs, { ownNumber, verifiedReceipts }, overrides),
+    [txs, ownNumber, verifiedReceipts, overrides],
+  );
+  const profile: IncomeProfile | null = useMemo(
+    () => (txs.length ? buildIncomeProfile(txs, { labels }) : null),
+    [txs, labels],
+  );
 
-  const preview = text.trim() ? statementPreview(text) : null;
-  const lastThree = profile ? lastNMonths(profile, 3) : [];
-  const clears = lastThree.length > 0 && lastThree.every((month) => month.incomeKes >= BigInt(threshold || "0"));
-  const maxKes = profile?.months.reduce((max, month) => (month.incomeKes > max ? month.incomeKes : max), 1n) ?? 1n;
+  const thresholdKes = claimKind === "rent"
+    ? String(BigInt(rent || "0") * BigInt(multiple || "0"))
+    : claimKind === "supplier"
+      ? customThreshold
+      : customThreshold;
+  const nMonths = Number(monthsN || "3");
+  const claimMonths = profile ? lastNMonths({ ...profile, months: profile.provableMonths }, nMonths) : [];
+  const gaps = claimMonths
+    .filter((month) => month.incomeKes < BigInt(thresholdKes || "0"))
+    .map((month) => ({ month: month.month, gap: BigInt(thresholdKes || "0") - month.incomeKes }));
+  const rawTotal = profile?.months.reduce((sum, month) => sum + month.incomeKes, 0n) ?? 0n;
+  const salesTotal = profile?.provableMonths.reduce((sum, month) => sum + month.incomeKes, 0n) ?? 0n;
+  const weeks = weeklyInOut(txs);
+  const restock = restockCycleDays(txs);
+
+  useEffect(() => {
+    if (session?.sample) {
+      void fetch(`/samples/${session.sample}`).then((response) => response.text()).then(setText);
+    }
+  }, [session?.sample]);
+
+  useEffect(() => {
+    if (!passport?.link) {
+      setQr("");
+      return;
+    }
+    void QRCode.toDataURL(passport.link, { margin: 1, width: 180 }).then(setQr).catch(() => setQr(""));
+  }, [passport?.link]);
 
   async function loadSample(name: string) {
     setError(null);
-    setSampleId(name);
-    const response = await fetch(`/samples/${name}`);
-    setText(await response.text());
-    setProofJson("");
-    setCopied(false);
+    setText(await fetch(`/samples/${name}`).then((response) => response.text()));
   }
 
-  useEffect(() => {
-    if (session?.sample) void loadSample(session.sample);
-  }, [session?.sample]);
+  function verifyOrder() {
+    const seen = orders.map((order) => order.receipt).filter((code): code is string => Boolean(code));
+    const result = checkOrder({
+      chat,
+      sms,
+      statementTxs: txs.length ? txs : undefined,
+      seenReceipts: seen,
+    });
+    setOrderResult(result);
+    if (result.verdict === "RELEASE") {
+      const next = [...orders, { ...result, chat, sms }];
+      setOrders(next);
+      writeStore("kipato-orders", next);
+    }
+  }
 
-  async function onFile(file: File) {
-    setError(null);
-    setSampleId("");
-    // Text is read in the browser. The raw statement is not uploaded.
-    setText(await file.text());
-    setProofJson("");
-    setCopied(false);
+  function cycleLabel(id: string) {
+    const current = labels[id] ?? "other";
+    const nextLabel = LABELS[(LABELS.indexOf(current) + 1) % LABELS.length]!;
+    const next = { ...overrides, [id]: nextLabel };
+    setOverrides(next);
+    writeStore("kipato-labels", next);
   }
 
   async function createWallet() {
@@ -84,227 +169,345 @@ export function WorkerPage() {
     }
   }
 
-  async function prove() {
+  async function proveAndPublish() {
     if (!profile || !wallet) return;
     setBusy(true);
     setError(null);
     try {
-      const months = lastNMonths(profile, 3).map((month) => ({
+      setProgress("Asking for a challenge…");
+      const months = claimMonths.map((month) => ({
         month: month.month,
         amountKes: month.incomeKes.toString(),
       }));
       const challenge = await api<{ nonceHex: string; expiry: string }>("/v1/challenge", jsonBody({}));
+      setProgress("Simulated issuer is signing monthly sales totals…");
       const signed = await api("/v1/issue", jsonBody({
         months,
         walletHex: wallet.walletHex,
         nonceHex: challenge.nonceHex,
         expiry: challenge.expiry,
-        thresholdKes: threshold,
+        thresholdKes,
       }));
-      const proved = await api<{ proof: unknown }>("/v1/prove", jsonBody({
+      setProgress("Building the proof. This takes about 18 seconds…");
+      const proved = await api<{ proof: { nonceHex: string } }>("/v1/prove", jsonBody({
         signed,
         walletHex: wallet.walletHex,
         nonceHex: challenge.nonceHex,
         expiry: challenge.expiry,
-        thresholdKes: threshold,
+        thresholdKes,
       }));
-      const packed = JSON.stringify(proved.proof, null, 2);
-      setProofJson(packed);
-      sessionStorage.setItem("kipato-proof", packed);
+      setProgress("Publishing the pass on Stellar…");
+      const published = await api<{ nonceHex: string; txHash: string; link: string }>("/v1/publish", jsonBody({
+        proof: proved.proof,
+        expectedWalletHex: wallet.walletHex,
+      }));
+      const record: PassportRecord = {
+        name: session?.name ?? "Worker",
+        claim: `Earns at least KES ${thresholdKes} a month for ${nMonths} months`,
+        nonceHex: published.nonceHex,
+        txHash: published.txHash,
+        link: published.link,
+        thresholdKes,
+        nMonths,
+        createdAt: new Date().toISOString(),
+      };
+      setPassport(record);
+      writeStore("kipato-passport", record);
+      const nextStanding = [record, ...standing.filter((row) => row.nonceHex !== record.nonceHex)];
+      setStanding(nextStanding);
+      writeStore("kipato-standing", nextStanding);
+      setTab("passport");
+      setProgress("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not make a proof");
+      setError(err instanceof Error ? err.message : "Could not publish this claim");
+      setProgress("");
     } finally {
       setBusy(false);
     }
   }
 
-  async function copyProof() {
-    await navigator.clipboard.writeText(proofJson);
-    setCopied(true);
-  }
-
-  const guide = !text
-    ? "Pick a person, or drop a statement. I will keep the file on this device."
-    : !profile
-      ? "I could not read monthly income from that text yet. Check the statement format."
-      : !wallet
-        ? "This profile is private. Next, create a testnet wallet so the proof can be bound to you."
-        : !proofJson
-          ? "Ask the simulated issuer to sign the monthly totals, then make the threshold proof."
-          : "Copy this proof to the verifier. It has no amounts, clients or transactions.";
+  const guide = tab === "orders"
+    ? "Paste the buyer chat and the M-Pesa SMS. A text-only match is never shown as confirmed."
+    : tab === "money"
+      ? "Loans, own transfers and refunds stay out of provable income. Tap a label to change it."
+      : tab === "prove"
+        ? "The claim uses sales only. A fresh wallet per claim keeps receipts harder to link."
+        : "Share the passport link. The landlord needs no wallet and no payment.";
 
   return (
     <DashboardShell
       eyebrow="Worker · statement stays on this device"
-      title="See your income, then prove a threshold."
+      title="Verify orders, understand money, then share a passport."
       guide={guide}
       steps={[
-        { id: "statement", label: "Open a statement", done: Boolean(text) },
-        { id: "profile", label: "Read your profile", done: Boolean(profile) },
-        { id: "wallet", label: "Create a wallet", done: Boolean(wallet) },
-        { id: "proof", label: "Make a proof", done: Boolean(proofJson) },
+        { id: "orders", label: "Verify orders", done: orders.length > 0 },
+        { id: "money", label: "Understand money", done: Boolean(profile) },
+        { id: "prove", label: "Prove a claim", done: Boolean(passport) },
+        { id: "share", label: "Share the passport", done: Boolean(passport) },
       ]}
     >
-      <p className="lede">Nothing on this page uploads the statement. Only monthly totals go to the simulated issuer.</p>
+      <div className="tabs">
+        {(["orders", "money", "prove", "passport"] as Tab[]).map((id) => (
+          <button key={id} type="button" className={tab === id ? "tab on" : "tab"} onClick={() => setTab(id)}>
+            {id === "orders" ? "Orders" : id === "money" ? "Money" : id === "prove" ? "Prove" : "Passport"}
+          </button>
+        ))}
+      </div>
 
-      <section className="panel">
-        <div className="panel-head">
-          <h2>Whose statement are you opening?</h2>
-          <p className="muted">These three people are invented for the demo.</p>
-        </div>
-        <div className="pick-grid">
-          {SAMPLES.map((sample) => (
-            <button
-              key={sample.id}
-              type="button"
-              className={sampleId === sample.id ? "pick-card selected" : "pick-card"}
-              onClick={() => void loadSample(sample.id)}
-            >
-              <img src={portraitFor(sample.name)} alt="" />
-              <strong>{sample.name}</strong>
-              <span>{sample.work}</span>
+      {tab === "orders" ? (
+        <section className="panel">
+          <h2>Check a buyer payment</h2>
+          <p className="muted">Rules only. No model reads this chat.</p>
+          <div className="grid two">
+            <label>
+              Buyer chat
+              <textarea value={chat} onChange={(event) => setChat(event.target.value)} rows={6} placeholder="Hi I am Achieng Buyer. Total KES 18000.00. Date 2026-09-04" />
+            </label>
+            <label>
+              M-Pesa confirmation SMS
+              <textarea value={sms} onChange={(event) => setSms(event.target.value)} rows={6} placeholder="WAN09SL001 Confirmed. You have received Ksh18000.00 from ACHIENG BUYER …" />
+            </label>
+          </div>
+          <div className="row wrap">
+            <button type="button" className="btn" onClick={verifyOrder}>
+              Check order
             </button>
-          ))}
-        </div>
-        <label
-          className={dragOver ? "dropzone over" : "dropzone"}
-          onDragOver={(event) => {
-            event.preventDefault();
-            setDragOver(true);
-          }}
-          onDragLeave={() => setDragOver(false)}
-          onDrop={(event) => {
-            event.preventDefault();
-            setDragOver(false);
-            const file = event.dataTransfer.files[0];
-            if (file) void onFile(file);
-          }}
-        >
-          <strong>Drop a text statement here</strong>
-          <span>or choose a file from this phone. It is parsed in the browser.</span>
-          <input
-            type="file"
-            accept=".txt,.csv,text/plain"
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              if (file) void onFile(file);
-            }}
-          />
-        </label>
-      </section>
-
-      {preview ? (
-        <section className="panel statement-sheet">
-          <div className="panel-head">
-            <div>
-              <p className="eyebrow">Private preview</p>
-              <h2>{preview.customer}</h2>
-              <p className="muted">
-                {preview.period} · {preview.count} movements · SYNTHETIC sample
-              </p>
-            </div>
-            <button type="button" className="text-btn" onClick={() => setShowRaw((value) => !value)}>
-              {showRaw ? "Hide raw text" : "Paste or edit text"}
+            <button
+              type="button"
+              className="btn ghost"
+              onClick={() => {
+                void fetch("/samples/wanjiru-orders.txt").then((response) => response.text()).then((sample) => {
+                  const first = sample.split("ORDER 2")[0] ?? "";
+                  setChat(first.match(/CHAT:\s*(.*)/)?.[1] ?? "");
+                  setSms(first.match(/SMS:\s*(.*)/)?.[1] ?? "");
+                });
+              }}
+            >
+              Load Wanjiru sample order
             </button>
           </div>
-          <ul className="tx-list">
-            {preview.rows.map((row) => (
-              <li key={row}>{row}</li>
+          {orderResult ? (
+            <article className={`result ${orderResult.verdict === "RELEASE" ? "pass" : "fail"}`}>
+              <p className="eyebrow">{orderResult.verdict}</p>
+              <ul>
+                {orderResult.reasons.map((reason) => (
+                  <li key={reason}>{reason}</li>
+                ))}
+              </ul>
+              <p className="muted">
+                {orderResult.confirmedOnStatement
+                  ? "Confirmed on your statement."
+                  : "A text-only match is never shown as confirmed."}
+              </p>
+            </article>
+          ) : null}
+        </section>
+      ) : null}
+
+      {tab === "money" ? (
+        <>
+          <section className="panel">
+            <h2>Open the statement on this device</h2>
+            <div className="row wrap">
+              <button type="button" className="btn ghost" onClick={() => void loadSample("wanjiru-statement.txt")}>
+                Load Wanjiru sample
+              </button>
+              <button type="button" className="btn ghost" onClick={() => void loadSample("chebet-statement.txt")}>
+                Load Chebet sample
+              </button>
+            </div>
+            <label className="dropzone">
+              <strong>Drop a text statement here</strong>
+              <span>Parsed in the browser. The raw file is not uploaded.</span>
+              <input
+                type="file"
+                accept=".txt,.csv,text/plain"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (file) void file.text().then(setText);
+                }}
+              />
+            </label>
+          </section>
+
+          {profile ? (
+            <section className="panel">
+              <div className="panel-head">
+                <h2>Provable income is sales only</h2>
+                <span className={`chip ${profile.steadiness}`}>{profile.steadiness}</span>
+              </div>
+              <div className="stat-row">
+                <article>
+                  <span>Raw incoming</span>
+                  <strong>KES {formatKes(rawTotal * 100n)}</strong>
+                </article>
+                <article>
+                  <span>Provable sales</span>
+                  <strong>KES {formatKes(salesTotal * 100n)}</strong>
+                </article>
+                <article>
+                  <span>Left out</span>
+                  <strong>KES {formatKes((rawTotal - salesTotal) * 100n)}</strong>
+                </article>
+              </div>
+              <p className={salesTotal < rawTotal ? "status ok" : "muted"}>
+                {salesTotal < rawTotal
+                  ? "Provable income is lower than raw income because loans, own transfers and refunds are left out."
+                  : "Every incoming row is currently labelled as a sale."}
+              </p>
+              <p className="muted">{profile.steadinessNote}</p>
+              <h3>Incoming rows</h3>
+              <ul className="label-list">
+                {txs.filter((tx) => tx.direction === "in").map((tx) => (
+                  <li key={tx.id}>
+                    <div>
+                      <strong>{tx.date}</strong> · KES {formatKes(tx.amountCents)}
+                      <p className="muted">{tx.details}</p>
+                    </div>
+                    <button type="button" className="chip" onClick={() => cycleLabel(tx.id)}>
+                      {LABEL_COPY[labels[tx.id] ?? "other"]}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <h3>Weekly money in vs out</h3>
+              <div className="bars">
+                {weeks.map((week) => (
+                  <div key={week.week} className="bar-row">
+                    <span>{week.week}</span>
+                    <div>
+                      <div className="bar-track"><div className="bar-fill" style={{ width: `${Number((week.inCents * 100n) / (week.inCents + week.outCents || 1n))}%` }} /></div>
+                      <small>In KES {formatKes(week.inCents)} · Out KES {formatKes(week.outCents)}</small>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <p>Restock cycle: {restock.length ? `${restock.join(" days, ")} days between supplier payments` : "Need two supplier payments to measure a cycle."}</p>
+              {profile.split ? (
+                <p className="muted">
+                  Suggested split: {profile.split.needs}% restock, {profile.split.wants}% personal, {profile.split.savings}% savings.
+                </p>
+              ) : null}
+              <article className="savings-card">
+                <h3>Savings picture</h3>
+                <p>
+                  Moving the savings share into USDC on Stellar would be a separate transfer. This card does not send money.
+                  Testnet only. No live exchange rate is claimed.
+                </p>
+                <p>
+                  Savings share of outgoing labels: {profile.split?.savings ?? 0}%.
+                </p>
+              </article>
+              <label>
+                Ask your money
+                <input value={ask} onChange={(event) => setAsk(event.target.value)} placeholder="Can I afford rent of 15000?" />
+              </label>
+              <button
+                type="button"
+                className="btn ghost"
+                onClick={() => setAskAnswer(askMoney(ask, txs, labels).answer)}
+              >
+                Ask on this device
+              </button>
+              {askAnswer ? <p>{askAnswer}</p> : null}
+            </section>
+          ) : null}
+        </>
+      ) : null}
+
+      {tab === "prove" ? (
+        <section className="panel">
+          <h2>Choose a claim</h2>
+          <div className="row wrap">
+            <button type="button" className={claimKind === "rent" ? "btn" : "btn ghost"} onClick={() => setClaimKind("rent")}>Rent</button>
+            <button type="button" className={claimKind === "supplier" ? "btn" : "btn ghost"} onClick={() => setClaimKind("supplier")}>Supplier credit</button>
+            <button type="button" className={claimKind === "custom" ? "btn" : "btn ghost"} onClick={() => setClaimKind("custom")}>Custom</button>
+          </div>
+          {claimKind === "rent" ? (
+            <div className="grid three">
+              <label>Rent (KES)<input value={rent} onChange={(event) => setRent(event.target.value.replace(/[^\d]/g, ""))} /></label>
+              <label>Times rent<input value={multiple} onChange={(event) => setMultiple(event.target.value.replace(/[^\d]/g, ""))} /></label>
+              <label>Months<input value={monthsN} onChange={(event) => setMonthsN(event.target.value.replace(/[^\d]/g, ""))} /></label>
+            </div>
+          ) : (
+            <div className="grid two">
+              <label>Threshold (KES)<input value={customThreshold} onChange={(event) => setCustomThreshold(event.target.value.replace(/[^\d]/g, ""))} /></label>
+              <label>Months<input value={monthsN} onChange={(event) => setMonthsN(event.target.value.replace(/[^\d]/g, ""))} /></label>
+            </div>
+          )}
+          <p className="threshold-banner">This claim will reveal: at least KES {thresholdKes} a month for {nMonths} months, the wallet, and the simulated signer.</p>
+          <p className="muted">It hides the statement, clients, loans, refunds and exact monthly sales.</p>
+          {gaps.length ? (
+            <p className="status no">
+              {gaps.map((gap) => `${gap.month} is short by KES ${gap.gap.toString()}`).join(". ")}.
+            </p>
+          ) : (
+            <p className="status ok">Every selected sales month meets this claim on this device.</p>
+          )}
+          <p className="banner">Use a fresh wallet per claim. The on-chain receipt is public and pseudonymous.</p>
+          <div className="row wrap">
+            <button type="button" className="btn" disabled={busy} onClick={() => void createWallet()}>
+              {wallet ? "New wallet for this claim" : "Create wallet"}
+            </button>
+            <button
+              type="button"
+              className="btn"
+              disabled={busy || !wallet || !profile || gaps.length > 0 || claimMonths.length < nMonths}
+              onClick={() => void proveAndPublish()}
+            >
+              {busy ? "Working…" : "Prove and publish"}
+            </button>
+          </div>
+          {wallet ? <p className="wallet-id">{wallet.publicKey}</p> : null}
+          {progress ? <p className="muted">{progress}</p> : null}
+        </section>
+      ) : null}
+
+      {tab === "passport" ? (
+        <section className="panel">
+          <h2>Passport</h2>
+          {passport ? (
+            <article className="passport-share">
+              <p className="eyebrow">{passport.name}</p>
+              <h3>{passport.claim}</h3>
+              <p>
+                Signer: SIMULATED issuer <span className="chip">Simulated issuer</span>
+              </p>
+              <p className="muted">{passport.createdAt.slice(0, 10)}</p>
+              <p>
+                <a href={passport.link}>{passport.link}</a>
+              </p>
+              {qr ? <img src={qr} alt="QR code for the passport link" /> : null}
+              <div className="row wrap">
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => {
+                    void navigator.clipboard.writeText(passport.link);
+                    setCopied(true);
+                  }}
+                >
+                  {copied ? "Copied" : "Copy link"}
+                </button>
+                <a className="btn ghost" href={`https://wa.me/?text=${encodeURIComponent(passport.link)}`} target="_blank" rel="noreferrer">
+                  WhatsApp share
+                </a>
+              </div>
+              <p className="muted">The proof expires. The on-chain receipt stays. There is no revoke button that erases a public receipt.</p>
+            </article>
+          ) : (
+            <p>Publish a claim first. The landlord link will appear here.</p>
+          )}
+          <h3>Standing</h3>
+          <p className="muted">Active claims only. This is not a credit score, and no number is invented.</p>
+          <ul>
+            {standing.map((row) => (
+              <li key={row.nonceHex}>
+                {row.claim} · <a href={row.link}>open</a>
+              </li>
             ))}
           </ul>
-          {showRaw ? (
-            <textarea
-              value={text}
-              onChange={(event) => setText(event.target.value)}
-              rows={8}
-            />
-          ) : null}
-        </section>
-      ) : null}
-
-      {profile ? (
-        <section className="panel">
-          <div className="panel-head">
-            <h2>Your income profile</h2>
-            <span className={`chip ${profile.steadiness}`}>{profile.steadiness}</span>
-          </div>
-          <div className="stat-row">
-            <article>
-              <span>Typical month</span>
-              <strong>KES {formatKes(profile.medianMonthlyKes * 100n)}</strong>
-            </article>
-            <article>
-              <span>Lowest month</span>
-              <strong>KES {formatKes(profile.minMonthlyKes * 100n)}</strong>
-            </article>
-            <article>
-              <span>Highest month</span>
-              <strong>KES {formatKes(profile.maxMonthlyKes * 100n)}</strong>
-            </article>
-          </div>
-          <p className="muted">{profile.steadinessNote}</p>
-          <div className="bars">
-            {profile.months.map((month) => (
-              <div key={month.month} className="bar-row">
-                <span>{month.month}</span>
-                <div className="bar-track">
-                  <div className="bar-fill" style={{ width: `${Number((month.incomeKes * 100n) / maxKes)}%` }} />
-                </div>
-                <strong>KES {formatKes(month.incomeCents)}</strong>
-              </div>
-            ))}
-          </div>
-          {profile.split ? (
-            <p className="muted">
-              Suggested split: {profile.split.needs}% needs, {profile.split.wants}% wants, {profile.split.savings}% savings.
-            </p>
-          ) : null}
-          <p className={clears ? "status ok" : "status no"}>
-            Last 3 months vs KES {threshold}: {clears ? "clears on this device" : "does not clear on this device"}
-          </p>
-        </section>
-      ) : null}
-
-      <section className="panel">
-        <h2>Make a proof a landlord can check</h2>
-        <div className="prove-grid">
-          <article>
-            <span>1</span>
-            <h3>Testnet wallet</h3>
-            <p className="muted">Friendbot funds this demo wallet. It is not a real M-Pesa account.</p>
-            <button type="button" className="btn" disabled={busy} onClick={() => void createWallet()}>
-              {wallet ? "Wallet ready" : "Create wallet"}
-            </button>
-            {wallet ? <p className="wallet-id">{wallet.publicKey}</p> : null}
-          </article>
-          <article>
-            <span>2</span>
-            <h3>Threshold</h3>
-            <label>
-              Whole shillings
-              <input value={threshold} onChange={(event) => setThreshold(event.target.value.replace(/[^\d]/g, ""))} />
-            </label>
-            <button type="button" className="btn" disabled={busy || !profile || !wallet} onClick={() => void prove()}>
-              {busy ? "Working…" : "Sign totals and prove"}
-            </button>
-          </article>
-        </div>
-      </section>
-
-      {proofJson ? (
-        <section className="panel proof-ready">
-          <p className="eyebrow">Ready for a verifier</p>
-          <h2>This proof hides the statement</h2>
-          <p className="banner">SIMULATED issuer. No amounts, clients or transactions are in the proof.</p>
-          <div className="row wrap">
-            <button type="button" className="btn" onClick={() => void copyProof()}>
-              {copied ? "Copied" : "Copy proof"}
-            </button>
-            <button type="button" className="btn ghost" onClick={() => setShowProof((value) => !value)}>
-              {showProof ? "Hide proof JSON" : "Show proof JSON"}
-            </button>
-          </div>
-          {showProof ? <textarea readOnly value={proofJson} rows={8} /> : null}
+          <p className="muted">Roadmap, not built: creator campaign credential, mortgage-grade claim.</p>
         </section>
       ) : null}
 

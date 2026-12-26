@@ -10,6 +10,7 @@ const KEY = "kipato-session";
 
 export const DEMO_USERS: Record<Role, { name: string; blurb: string; sample?: string }[]> = {
   worker: [
+    { name: "Wanjiru Njeri", blurb: "TikTok shoe seller · loans and refunds on the sample", sample: "wanjiru-statement.txt" },
     { name: "Chebet Kiptoo", blurb: "Clear pass on the sample statement", sample: "chebet-statement.txt" },
     { name: "Amina Otieno", blurb: "Pass on the sample statement", sample: "amina-statement.txt" },
     { name: "Brian Otieno", blurb: "One month below the rent rule", sample: "brian-statement.txt" },
@@ -43,6 +44,7 @@ export function dashboardPath(role: Role): string {
 }
 
 export function portraitFor(name: string): string {
+  if (name.startsWith("Wanjiru")) return "/art/hero-worker.jpg";
   if (name.startsWith("Chebet")) return "/art/chebet.jpg";
   if (name.startsWith("Amina")) return "/art/amina.jpg";
   if (name.startsWith("Brian")) return "/art/brian.jpg";

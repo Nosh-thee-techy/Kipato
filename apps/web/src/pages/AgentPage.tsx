@@ -56,10 +56,25 @@ async function proofFor(sample: string, thresholdKes: string) {
 
 export function AgentPage() {
   const [criteria, setCriteria] = useState("3x rent of 15000 for 3 months, no gaps");
+  const [mode, setMode] = useState<"rule-based" | "llm">("rule-based");
+  const [parsed, setParsed] = useState<{ thresholdKes: string; nMonths: number; mode: string } | null>(null);
   const [result, setResult] = useState<ScreenResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState("");
+
+  async function parseRule() {
+    setError(null);
+    try {
+      const body = await api<{ parsed: { thresholdKes: string; nMonths: number }; mode: string }>(
+        "/v1/agent/criteria",
+        jsonBody({ criteria, mode }),
+      );
+      setParsed({ ...body.parsed, mode: body.mode });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not parse the criteria");
+    }
+  }
 
   async function run() {
     setBusy(true);
@@ -67,7 +82,16 @@ export function AgentPage() {
     setResult(null);
     try {
       setStep("Turning the criteria into a threshold…");
-      const thresholdKes = "45000";
+      const ready = parsed ?? (await api<{ parsed: { thresholdKes: string; nMonths: number }; mode: string }>(
+        "/v1/agent/criteria",
+        jsonBody({ criteria, mode }),
+      ).then((body) => {
+        const next = { ...body.parsed, mode: body.mode };
+        setParsed(next);
+        return next;
+      }));
+      if (!ready) throw new Error("Parse the criteria before screening.");
+      const thresholdKes = ready.thresholdKes;
       setStep("Building proofs for three sample applicants. Statements stay in this browser.");
       const applicants = [];
       for (const row of APPLICANTS) {
@@ -81,7 +105,7 @@ export function AgentPage() {
         }
       }
       setStep("Paying for each check and verifying on Stellar…");
-      const screened = await api<ScreenResult>("/v1/agent/screen", jsonBody({ criteria, applicants }));
+      const screened = await api<ScreenResult>("/v1/agent/screen", jsonBody({ criteria, applicants, mode }));
       setResult(screened);
       setStep("");
     } catch (err) {
@@ -118,6 +142,24 @@ export function AgentPage() {
           Criteria
           <input value={criteria} onChange={(event) => setCriteria(event.target.value)} />
         </label>
+        <div className="row wrap">
+          <button type="button" className={mode === "rule-based" ? "btn" : "btn ghost"} onClick={() => setMode("rule-based")}>
+            Rule-based
+          </button>
+          <button type="button" className={mode === "llm" ? "btn" : "btn ghost"} onClick={() => setMode("llm")}>
+            LLM parse
+          </button>
+          <button type="button" className="btn ghost" onClick={() => void parseRule()}>
+            Parse criteria
+          </button>
+        </div>
+        {parsed ? (
+          <p className="threshold-banner">
+            Parsed as KES {parsed.thresholdKes} for {parsed.nMonths} months. Mode used: {parsed.mode}. Confirm before screening.
+          </p>
+        ) : (
+          <p className="muted">Rule-based parse is the default. LLM mode falls back to rules if no API key is set.</p>
+        )}
         <div className="pick-grid">
           {APPLICANTS.map((row) => (
             <article key={row.name} className="pick-card static">

@@ -1,4 +1,5 @@
 import { centsToKesWhole } from "./money.js";
+import type { IncomeLabel } from "./classify.js";
 import type { SpendCategory, StatementTx } from "./parse.js";
 
 export type MonthIncome = {
@@ -17,6 +18,11 @@ export type IncomeProfile = {
   steadiness: "steady" | "mixed" | "uneven" | "thin";
   steadinessNote: string;
   split: { needs: number; wants: number; savings: number; reason: string } | null;
+  provableMonths: MonthIncome[];
+};
+
+export type ProfileOptions = {
+  labels?: Record<string, IncomeLabel>;
 };
 
 function median(values: bigint[]): bigint {
@@ -73,16 +79,16 @@ function suggestedSplit(txs: StatementTx[]): IncomeProfile["split"] {
   };
 }
 
-export function buildIncomeProfile(txs: StatementTx[]): IncomeProfile {
+function monthsFrom(txs: StatementTx[], keep: (tx: StatementTx) => boolean): MonthIncome[] {
   const byMonth = new Map<string, { incomeCents: bigint; inCount: number }>();
   for (const tx of txs) {
-    if (tx.direction !== "in") continue;
+    if (tx.direction !== "in" || !keep(tx)) continue;
     const current = byMonth.get(tx.month) ?? { incomeCents: 0n, inCount: 0 };
     current.incomeCents += tx.amountCents;
     current.inCount += 1;
     byMonth.set(tx.month, current);
   }
-  const months: MonthIncome[] = [...byMonth.entries()]
+  return [...byMonth.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([month, value]) => ({
       month,
@@ -90,6 +96,15 @@ export function buildIncomeProfile(txs: StatementTx[]): IncomeProfile {
       incomeKes: centsToKesWhole(value.incomeCents),
       inCount: value.inCount,
     }));
+}
+
+export function buildIncomeProfile(txs: StatementTx[], options: ProfileOptions = {}): IncomeProfile {
+  const months = monthsFrom(txs, () => true);
+  const labels = options.labels;
+  // Provable income counts sales only when labels are supplied. Otherwise it matches raw income.
+  const provableMonths = labels
+    ? monthsFrom(txs, (tx) => labels[tx.id] === "sale")
+    : months;
   const kesValues = months.map((month) => month.incomeKes);
   const { steadiness, note } = steadinessOf(months);
   return {
@@ -101,6 +116,7 @@ export function buildIncomeProfile(txs: StatementTx[]): IncomeProfile {
     steadiness,
     steadinessNote: note,
     split: suggestedSplit(txs),
+    provableMonths,
   };
 }
 

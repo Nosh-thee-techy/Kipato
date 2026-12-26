@@ -1,0 +1,17 @@
+SYNTHETIC orders for Wanjiru Njeri. Not real buyers.
+
+ORDER 1
+CHAT: Hi I am Achieng Buyer. Total KES 18000.00 for two pairs. Date 2026-09-04
+SMS: WAN09SL001 Confirmed. You have received Ksh18000.00 from ACHIENG BUYER 254711000301 on 2026-09-04
+
+ORDER 2
+CHAT: Hi I am Otieno Buyer. Total KES 14000.00. Date 2026-09-18
+SMS: WAN09SL002 Confirmed. You have received Ksh14000.00 from OTIENO BUYER 254711000302 on 2026-09-18
+
+ORDER 3 reused code
+CHAT: Hi I am Njoki Buyer. Total KES 14000.00. Date 2026-09-19
+SMS: WAN09SL002 Confirmed. You have received Ksh14000.00 from NJOKI BUYER 254711000303 on 2026-09-19
+
+ORDER 4 edited amount
+CHAT: Hi I am Achieng Buyer. Total KES 18000.00. Date 2026-10-05
+SMS: WAN10SL001 Confirmed. You have received Ksh18000.50 from ACHIENG BUYER 254711000301 on 2026-10-05

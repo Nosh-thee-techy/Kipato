@@ -12,8 +12,8 @@ import {
   signMonthlyTotals,
   type SignedIncome,
 } from "@kipato/core";
-import { screenApplicants } from "./agent.js";
-import { verifyOnChain, type IncomeProofBundle } from "./chain.js";
+import { resolveCriteria, screenApplicants } from "./agent.js";
+import { readReceipt, readTrusted, verifyOnChain, type IncomeProofBundle } from "./chain.js";
 import { env } from "./env.js";
 import { requireSecret } from "./keys.js";
 import { mountPayment, paymentConfigured } from "./payment.js";
@@ -22,6 +22,8 @@ import { proveIncome, type ProveResult } from "./prover.js";
 const samplesDir = join(dirname(fileURLToPath(import.meta.url)), "../../../samples");
 const usedPayments = new Set<string>();
 const hits = new Map<string, { count: number; resetAt: number }>();
+const receiptCache = new Map<string, { expiresAt: number; body: unknown }>();
+const publishedTx = new Map<string, string>();
 
 export type AppOptions = {
   requirePayment?: boolean;
@@ -68,7 +70,13 @@ export async function createApp(options: AppOptions = {}): Promise<Express> {
   });
 
   app.get("/samples/:name", (req, res) => {
-    const allowed = new Set(["amina-statement.txt", "brian-statement.txt", "chebet-statement.txt"]);
+    const allowed = new Set([
+      "amina-statement.txt",
+      "brian-statement.txt",
+      "chebet-statement.txt",
+      "wanjiru-statement.txt",
+      "wanjiru-orders.txt",
+    ]);
     const name = req.params.name ?? "";
     if (!allowed.has(name)) {
       res.status(404).json({ error: "unknown sample" });
@@ -152,14 +160,114 @@ export async function createApp(options: AppOptions = {}): Promise<Express> {
     }
   });
 
+  app.post("/v1/agent/criteria", async (req: Request, res: Response) => {
+    try {
+      const criteria = String(req.body?.criteria ?? "");
+      const mode = req.body?.mode === "llm" ? "llm" : "rule-based";
+      const resolved = await resolveCriteria(criteria, mode);
+      res.json({
+        criteria,
+        mode: resolved.mode,
+        parsed: {
+          thresholdKes: resolved.parsed.thresholdKes.toString(),
+          nMonths: resolved.parsed.nMonths,
+        },
+        simulatedIssuer: true,
+      });
+    } catch (error) {
+      res.status(400).json({ error: error instanceof Error ? error.message : "criteria parse failed" });
+    }
+  });
+
   app.post("/v1/agent/screen", async (req: Request, res: Response) => {
     try {
       const criteria = String(req.body?.criteria ?? "3x rent of 15000 for 3 months");
       const applicants = Array.isArray(req.body?.applicants) ? req.body.applicants : [];
-      const result = await screenApplicants(criteria, applicants);
+      const mode = req.body?.mode === "llm" ? "llm" : "rule-based";
+      const result = await screenApplicants(criteria, applicants, `http://127.0.0.1:${env.apiPort}`, mode);
       res.json(result);
     } catch (error) {
       res.status(500).json({ error: error instanceof Error ? error.message : "screen failed" });
+    }
+  });
+
+  app.get("/v1/receipt/:nonce", async (req, res) => {
+    try {
+      const nonceHex = String(req.params.nonce ?? "").toLowerCase();
+      // A nonce is 32 bytes. Anything else cannot be a receipt key.
+      if (!/^[0-9a-f]{64}$/.test(nonceHex)) {
+        res.status(400).json({ error: "nonce must be 32 bytes of hex" });
+        return;
+      }
+      const cached = receiptCache.get(nonceHex);
+      if (cached && cached.expiresAt > Date.now()) {
+        res.json(cached.body);
+        return;
+      }
+      const receipt = await readReceipt(nonceHex);
+      if (!receipt) {
+        res.status(404).json({ error: "not found", nonceHex });
+        return;
+      }
+      const issuerTrusted = await readTrusted(receipt.issuerIdHex);
+      const txHash = publishedTx.get(nonceHex) ?? null;
+      const body = {
+        ...receipt,
+        nonceHex,
+        issuerTrusted,
+        simulatedIssuer: true,
+        issuerLabel: "SIMULATED issuer",
+        contractId: env.contractId,
+        txHash,
+        explorer: txHash ? `https://stellar.expert/explorer/testnet/tx/${txHash}` : null,
+        learned: "pass for the threshold, the month count, and who signed the data",
+        hidden: "the statement, clients, balances and exact monthly amounts",
+      };
+      receiptCache.set(nonceHex, { expiresAt: Date.now() + 30_000, body });
+      res.json(body);
+    } catch (error) {
+      res.status(500).json({ error: error instanceof Error ? error.message : "receipt read failed" });
+    }
+  });
+
+  app.post("/v1/publish", async (req, res) => {
+    try {
+      const ip = req.ip ?? "unknown";
+      if (!rateLimit(ip)) {
+        res.status(429).json({ error: "rate limit" });
+        return;
+      }
+      const proof = req.body?.proof as ProveResult;
+      if (!proof?.nonceHex || !proof.proofHex) {
+        res.status(400).json({ error: "proof is required" });
+        return;
+      }
+      const bundle: IncomeProofBundle = {
+        expectedWalletHex: String(req.body?.expectedWalletHex ?? proof.walletHex),
+        walletHex: proof.walletHex,
+        thresholdKes: proof.thresholdKes,
+        nMonths: proof.nMonths,
+        firstMonth: proof.firstMonth,
+        issuerIdHex: proof.issuerIdHex,
+        nonceHex: proof.nonceHex,
+        expiry: proof.expiry,
+        proofHex: proof.proofHex,
+        publicInputsHex: proof.publicInputsHex,
+      };
+      // The service pays the testnet fee so a landlord can open a link with no wallet.
+      const chain = await verifyOnChain(bundle);
+      publishedTx.set(proof.nonceHex, chain.txHash);
+      receiptCache.delete(proof.nonceHex);
+      const webPort = process.env.WEB_PORT ?? "5173";
+      res.json({
+        nonceHex: proof.nonceHex,
+        txHash: chain.txHash,
+        explorer: chain.explorer,
+        link: `http://127.0.0.1:${webPort}/p/${proof.nonceHex}?tx=${chain.txHash}`,
+        simulatedIssuer: true,
+      });
+    } catch (error) {
+      res.status(400).json({ error: error instanceof Error ? error.message : "publish failed" });
     }
   });
 

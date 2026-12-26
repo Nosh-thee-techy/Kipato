@@ -2,11 +2,11 @@
 
 Prove what you earn, without showing everything.
 
-Kipato lets a freelancer, creative or gig worker prove "I earn at least KES X a month" without handing over an M-Pesa statement. A verifier checks the claim on Stellar.
+Kipato lets a Kenyan seller prove "I earn at least KES X a month" without handing over an M-Pesa statement. A landlord can open a passport link. A verifier's agent can check claims on Stellar and pay a small USDC fee per check over x402.
 
-Read [`PRODUCT.md`](PRODUCT.md) first. The build order is in [`BUILD_PLAN.md`](BUILD_PLAN.md). The protocol intent is in [`spec/kipato.md`](spec/kipato.md). Unknowns are in [`docs/UNKNOWNS.md`](docs/UNKNOWNS.md). Testnet IDs are in [`docs/TESTNET.md`](docs/TESTNET.md).
+Read [`PRODUCT.md`](PRODUCT.md) first. The 26 Dec 2026 build spec is the source for this loop. Testnet IDs are in [`docs/TESTNET.md`](docs/TESTNET.md).
 
-## What a judge can run
+## What a stranger can run
 
 ```bash
 npm install
@@ -23,9 +23,24 @@ In another terminal, with the API already running:
 npm run demo
 ```
 
-`npm run demo` screens the three synthetic applicants. On 25 Dec 2026 it printed two passes, one fail, and the Stellar receipt hashes for the passes.
+`npm run demo` screens three synthetic applicants, prints a Wanjiru passport link, and attempts one paid x402 check. If the agent account has no testnet USDC, the demo says so and does not invent a payment hash.
 
-Setup writes secrets to `.env`. Deploy writes contract IDs to `.env` only after the transactions succeed.
+Setup writes secrets to `.env`. Deploy writes contract IDs to `.env` only after the transactions succeed. `.env` stays out of git.
+
+## The loop
+
+1. **Verify orders.** The worker pastes a buyer chat and an M-Pesa SMS. Rules return RELEASE, REVIEW or HOLD. A text-only match is never shown as confirmed.
+2. **Understand money.** The statement is parsed on the device. Incoming rows are labelled Sale, Own transfer, Loan, Refund or Other. Provable income counts sales only.
+3. **Prove.** The worker picks a claim. A simulated issuer signs monthly sales totals. The proof shows that every month meets the threshold.
+4. **Share.** The worker publishes the pass. The landlord opens `/p/<nonce>` with no login, no wallet and no payment.
+
+## Trust model
+
+- The proof is only as good as who signs the data. The issuer here is **simulated**. Real signers would be Safaricom, an aggregator, or a platform such as OrderVerify or Nesti.
+- The prover sees monthly totals, never the statement.
+- The on-chain receipt is public and pseudonymous: wallet, threshold, months, signer, time. Use a fresh wallet per claim.
+- The LLM never decides trust. The proof does. No LLM runs on the worker side.
+- Ask-your-money answers stay on the device.
 
 ## Contract IDs
 
@@ -34,18 +49,13 @@ These IDs exist on Stellar testnet:
 | Contract | ID |
 | --- | --- |
 | Income UltraHonk verifier | `CDJ344AB6IEBUUWVW5MQR6HYSY26SY7QQ3CYFHFPPS7IHONOWKRKWFIT` |
-| Income-proof contract | `CADPCX247LOXNLQCUHSINDASBFVGIAEUZP2KCWPLXTSRRTDCUAPUNVKS` |
+| Income-proof contract | `CDPRHAI32ZF2D5HRKKXWYU3BRYAJPN45OSL6FWHCXZW5NM75WYLTM6ME` |
+| Superseded income-proof contract | `CADPCX247LOXNLQCUHSINDASBFVGIAEUZP2KCWPLXTSRRTDCUAPUNVKS` |
 | Toy verifier, smoke test only | `CDTXK3AIOZDDWTW6VOJJTZFOETNBHC6PPOTOVDHY7TVA4KHEW55OU43H` |
 
-A valid Chebet proof transaction is `fc1b7df8d0636b18dead6d92ac06d5021be623bb49df7a4fb0db7c23ff4386bb`.
+A fresh Chebet pass on the receipt contract is `f1598503460776708a7e9540e68eac2ad3913b123a9651be8d91e679f2bb2868`.
 
-## How the demo works
-
-1. The worker page parses a statement in the browser. The raw statement is not uploaded.
-2. The worker asks the **simulated** issuer to sign monthly totals.
-3. The prover builds a Noir UltraHonk proof that every month meets the threshold.
-4. The verifier page submits that proof to the income-proof contract.
-5. The agent page screens three applicants in rule-based mode. It pays over x402 when the agent and payee accounts hold testnet USDC.
+A Wanjiru passport from the 26 Dec demo is [http://127.0.0.1:5173/p/e14a5b8e10085e6aca556092ae278977868c1ee19a75a18ea31bf86846566609?tx=d9fd8128e501c285a42fe935e2c6f91b745a26c6a1fcf750cf4c547a1cab5929](http://127.0.0.1:5173/p/e14a5b8e10085e6aca556092ae278977868c1ee19a75a18ea31bf86846566609?tx=d9fd8128e501c285a42fe935e2c6f91b745a26c6a1fcf750cf4c547a1cab5929). The matching Stellar transaction is `d9fd8128e501c285a42fe935e2c6f91b745a26c6a1fcf750cf4c547a1cab5929`.
 
 ## Environment
 
@@ -58,20 +68,22 @@ Copy is not required after `npm run setup`. The important names are:
 - `VERIFIER_CONTRACT_ID` — UltraHonk verifier for the income circuit
 - `FACILITATOR_URL` — `https://x402.org/facilitator`
 - `PRICE_USD` — check fee, default `0.01`
+- `ANTHROPIC_API_KEY` — optional. If unset, the agent stays in rule-based mode.
 
-Getting testnet USDC from the Circle faucet is a manual step for the agent and payee accounts.
+Used payments and rate limits are in memory. That is enough for the demo and resets when the API restarts.
 
-## What is mocked
+Getting testnet USDC from the Circle faucet is a manual step for the agent and payee accounts. The faucet uses a browser check, so setup cannot finish it alone.
 
-- The issuer is **simulated**. It signs the monthly totals it is given. It does not see a real M-Pesa statement.
-- Sample statements in `samples/` are invented.
+## What is mocked or unproven
+
+- The issuer is **simulated**.
+- Statements and orders in `samples/` are invented. A real redacted Safaricom export has not been tested.
 - Testnet only.
+- Demand and willingness to pay are unvalidated.
+- Official hackathon rules were not yet read when this README was written.
 - Native Barretenberg 6.1.0 crashes on this machine. Proving uses the matching WASM backend.
-
-## Honest limits
-
-See `PRODUCT.md`. This is not a credit score. The statement is meant to stay on the device. The proving service sees monthly totals, never the raw statement. Demand and willingness to pay are unproven. x402 payment hashes are not recorded yet because the faucet USDC had not arrived.
+- x402 payment hashes are recorded only after a settled payment. If the agent wallet has 0 USDC, there is no settled payment hash.
 
 ## Credit
 
-The statement-parsing idea is adapted from the author's earlier project, Mshahara, and rewritten here. No code is copied from that project.
+The statement-parsing idea is adapted from the author's earlier project, Mshahara, and rewritten here. Order checks follow the OrderVerify idea, rewritten here. No code is copied from Mshahara, PesaSense or OrderVerify.

@@ -21,8 +21,8 @@ export function HomePage() {
           <p className="eyebrow">Kipato · Swahili for income</p>
           <h1>Prove what you earn, without showing everything.</h1>
           <p className="lede">
-            A freelancer can show a landlord “I earn at least KES X a month” without handing over an M-Pesa statement.
-            The statement stays on the phone. A verifier sees pass or fail, and who signed the data.
+            Wanjiru sells shoes on TikTok and Instagram and is paid by M-Pesa. She can show a landlord “I earn at least
+            KES X a month” without handing over the statement. The statement stays on the phone.
           </p>
           <div className="hero-actions">
             <Link className="btn" to="/login">
@@ -45,22 +45,27 @@ export function HomePage() {
 
       <section className="band" id="how">
         <p className="eyebrow">How it works</p>
-        <h2>Three steps. One receipt.</h2>
-        <div className="steps">
+        <h2>Four steps. One passport.</h2>
+        <div className="steps four">
           <article className="step rise">
             <img src="/art/login.jpg" alt="A phone keeping the statement private" />
-            <h3>1. Stay on the device</h3>
-            <p>The worker opens the statement on their own phone. The raw file is not uploaded.</p>
+            <h3>1. Verify orders</h3>
+            <p>Wanjiru pastes the buyer chat and the M-Pesa SMS. A text-only match is never shown as confirmed.</p>
           </article>
           <article className="step rise delay-1">
             <img src="/art/hero-worker.jpg" alt="A worker reviewing a private income profile" />
-            <h3>2. Prove a threshold</h3>
-            <p>A simulated issuer signs monthly totals. The worker proves “at least KES X” without showing the amounts.</p>
+            <h3>2. Understand money</h3>
+            <p>Loans, own transfers and refunds stay out of provable income. The statement never leaves the device.</p>
           </article>
           <article className="step rise delay-2">
             <img src="/art/verifier.jpg" alt="A property manager reading a pass card" />
-            <h3>3. Check on Stellar</h3>
-            <p>The verifier, or their agent, checks the proof on chain and keeps the transaction as the receipt.</p>
+            <h3>3. Prove</h3>
+            <p>A simulated issuer signs monthly sales totals. The worker proves “at least KES X” without showing amounts.</p>
+          </article>
+          <article className="step rise">
+            <img src="/art/wanjiku.jpg" alt="A landlord opening a public passport link" />
+            <h3>4. Share</h3>
+            <p>The landlord opens a link, sees a tick, and needs no wallet and no payment.</p>
           </article>
         </div>
       </section>

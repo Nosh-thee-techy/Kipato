@@ -10,11 +10,19 @@ export type AgentApplicant = {
   failReason?: string;
 };
 
+export type ParsedCriteria = {
+  thresholdKes: bigint;
+  nMonths: number;
+  rentKes: bigint;
+  multiple: number;
+};
+
 export type AgentScreenResult = {
   criteria: string;
   thresholdKes: string;
   nMonths: number;
-  mode: "rule-based";
+  mode: "rule-based" | "llm";
+  parsed: { thresholdKes: string; nMonths: number };
   spendCapCents: number;
   spentCents: number;
   shortlist: {
@@ -26,7 +34,12 @@ export type AgentScreenResult = {
   }[];
 };
 
-export function parseCriteria(text: string): { thresholdKes: bigint; nMonths: number; rentKes: bigint; multiple: number } {
+const MIN_THRESHOLD = 1n;
+const MAX_THRESHOLD = 10_000_000n;
+const MIN_MONTHS = 1;
+const MAX_MONTHS = 6;
+
+export function parseCriteria(text: string): ParsedCriteria {
   const rent = text.match(/rent[^\d]*(\d[\d,]*)/i) ?? text.match(/(\d[\d,]*)\s*(?:kes|ksh)?\s*rent/i);
   const multiple = text.match(/(\d+)\s*[x×]/i) ?? text.match(/(\d+)\s*times/i);
   const months = text.match(/(\d+)\s*months?/i);
@@ -36,12 +49,72 @@ export function parseCriteria(text: string): { thresholdKes: bigint; nMonths: nu
   return { thresholdKes: rentKes * BigInt(times), nMonths, rentKes, multiple: times };
 }
 
+function validParsed(thresholdKes: bigint, nMonths: number): boolean {
+  // Reject model output that is not a whole positive threshold inside the circuit's month cap.
+  if (thresholdKes < MIN_THRESHOLD || thresholdKes > MAX_THRESHOLD) return false;
+  if (!Number.isInteger(nMonths) || nMonths < MIN_MONTHS || nMonths > MAX_MONTHS) return false;
+  return true;
+}
+
+/** LLM parse is optional. Any failure falls back to the rule-based parser. The spend cap is never taken from the model. */
+export async function parseCriteriaLlm(text: string): Promise<ParsedCriteria | null> {
+  const key = process.env.ANTHROPIC_API_KEY ?? "";
+  if (!key) return null;
+  try {
+    const response = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-api-key": key,
+        "anthropic-version": "2023-06-01",
+      },
+      body: JSON.stringify({
+        model: "claude-3-5-haiku-latest",
+        max_tokens: 200,
+        messages: [
+          {
+            role: "user",
+            content:
+              `Turn this screening rule into JSON only: {"thresholdKes": number, "nMonths": number}. ` +
+              `thresholdKes is whole Kenyan shillings per month. nMonths is 1 to 6. Rule: ${text}`,
+          },
+        ],
+      }),
+    });
+    if (!response.ok) return null;
+    const body = (await response.json()) as { content?: { text?: string }[] };
+    const raw = body.content?.[0]?.text ?? "";
+    const match = raw.match(/\{[\s\S]*\}/);
+    if (!match) return null;
+    const parsed = JSON.parse(match[0]) as { thresholdKes?: unknown; nMonths?: unknown };
+    const thresholdKes = BigInt(String(parsed.thresholdKes ?? ""));
+    const nMonths = Number(parsed.nMonths);
+    if (!validParsed(thresholdKes, nMonths)) return null;
+    return { thresholdKes, nMonths, rentKes: 0n, multiple: 0 };
+  } catch {
+    return null;
+  }
+}
+
+export async function resolveCriteria(
+  text: string,
+  mode: "rule-based" | "llm" = "rule-based",
+): Promise<{ parsed: ParsedCriteria; mode: "rule-based" | "llm" }> {
+  if (mode === "llm") {
+    const llm = await parseCriteriaLlm(text);
+    if (llm) return { parsed: llm, mode: "llm" };
+  }
+  return { parsed: parseCriteria(text), mode: "rule-based" };
+}
+
 export async function screenApplicants(
   criteria: string,
   applicants: AgentApplicant[],
   apiBase = `http://127.0.0.1:${env.apiPort}`,
+  mode: "rule-based" | "llm" = "rule-based",
 ): Promise<AgentScreenResult> {
-  const parsed = parseCriteria(criteria);
+  const resolved = await resolveCriteria(criteria, mode);
+  const parsed = resolved.parsed;
   // Price is a dollar string such as "0.01". Convert to whole USDC cents without floats in the cap check.
   const priceCents = Number(env.priceUsd.split(".")[1]?.padEnd(2, "0").slice(0, 2) ?? "0")
     + Number(env.priceUsd.split(".")[0] ?? "0") * 100;
@@ -116,7 +189,8 @@ export async function screenApplicants(
     criteria,
     thresholdKes: parsed.thresholdKes.toString(),
     nMonths: parsed.nMonths,
-    mode: "rule-based",
+    mode: resolved.mode,
+    parsed: { thresholdKes: parsed.thresholdKes.toString(), nMonths: parsed.nMonths },
     spendCapCents: env.spendCapCents,
     spentCents,
     shortlist,

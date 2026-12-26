@@ -35,6 +35,68 @@ function bytesVal(hex: string) {
   return nativeToScVal(Buffer.from(hexToBytes(hex)), { type: "bytes" });
 }
 
+export type ChainReceipt = {
+  walletHex: string;
+  thresholdKes: string;
+  nMonths: number;
+  firstMonth: number;
+  issuerIdHex: string;
+  verifiedAt: string;
+};
+
+function hexFromUnknown(value: unknown): string {
+  if (typeof value === "string") return value.replace(/^0x/, "");
+  if (value instanceof Uint8Array) return Buffer.from(value).toString("hex");
+  if (Buffer.isBuffer(value)) return value.toString("hex");
+  throw new Error("receipt field was not bytes");
+}
+
+async function simulateCall(method: string, ...args: unknown[]) {
+  if (!env.contractId) throw new Error("CONTRACT_ID is not set. Run npm run setup.");
+  if (!env.deployerSecret) throw new Error("DEPLOYER_SECRET is not set. Run npm run setup.");
+
+  const server = new rpc.Server(env.rpc);
+  const source = Keypair.fromSecret(env.deployerSecret);
+  const account = await server.getAccount(source.publicKey());
+  const contract = new Contract(env.contractId);
+  const tx = new TransactionBuilder(account, {
+    fee: "1000000",
+    networkPassphrase,
+  })
+    .addOperation(contract.call(method, ...(args as never[])))
+    .setTimeout(30)
+    .build();
+
+  const simulated = await server.simulateTransaction(tx);
+  if (rpc.Api.isSimulationError(simulated)) {
+    throw new Error(`${method} read failed: ${simulated.error}`);
+  }
+  return simulated.result?.retval ? scValToNative(simulated.result.retval) : null;
+}
+
+/** Free read of is_trusted. A removed issuer is an expired signer on the passport. */
+export async function readTrusted(issuerIdHex: string): Promise<boolean> {
+  const raw = await simulateCall("is_trusted", bytesVal(issuerIdHex));
+  return Boolean(raw);
+}
+
+/** Free read of get_receipt. No signing. A missing receipt returns null. */
+export async function readReceipt(nonceHex: string): Promise<ChainReceipt | null> {
+  if (!env.contractId) throw new Error("CONTRACT_ID is not set. Run npm run setup.");
+  if (!env.deployerSecret) throw new Error("DEPLOYER_SECRET is not set. Run npm run setup.");
+
+  const raw = await simulateCall("get_receipt", bytesVal(nonceHex));
+  if (raw == null) return null;
+  return {
+    walletHex: hexFromUnknown(raw.wallet),
+    thresholdKes: String(raw.threshold_kes),
+    nMonths: Number(raw.n_months),
+    firstMonth: Number(raw.first_month),
+    issuerIdHex: hexFromUnknown(raw.issuer_id),
+    verifiedAt: String(raw.verified_at),
+  };
+}
+
 export async function verifyOnChain(proof: IncomeProofBundle): Promise<ChainVerifyResult> {
   if (!env.contractId) throw new Error("CONTRACT_ID is not set. Run npm run setup.");
   if (!env.deployerSecret) throw new Error("DEPLOYER_SECRET is not set. Run npm run setup.");
