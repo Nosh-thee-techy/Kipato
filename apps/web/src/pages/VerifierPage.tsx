@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { api, jsonBody } from "../api";
+import { DashboardShell } from "../components/DashboardShell";
 
 type CheckResult = {
   pass: boolean;
@@ -51,17 +52,32 @@ export function VerifierPage() {
     }
   }
 
+  const guide = result
+    ? result.pass
+      ? "The contract accepted this claim. Keep the transaction hash for the file."
+      : "The claim did not meet the rule. You still do not see the statement."
+    : proof
+      ? "A proof is ready. Check that the rent rule matches, then verify on Stellar."
+      : "Set the rent rule first. Then paste the applicant’s proof. You will not see their statement.";
+
   return (
-    <main className="page">
-      <p className="eyebrow">Verifier</p>
-      <h1>Ask for a threshold, not a statement.</h1>
+    <DashboardShell
+      eyebrow="Verifier · proof, not paperwork"
+      title="Ask for a threshold, not a statement."
+      guide={guide}
+      steps={[
+        { id: "rule", label: "Set the rent rule", done: Boolean(rent && multiple && months) },
+        { id: "proof", label: "Receive a proof", done: Boolean(proof.trim()) },
+        { id: "check", label: "Verify on Stellar", done: Boolean(result) },
+      ]}
+    >
       <p className="lede">
-        This page verifies the proof on Stellar and keeps the transaction hash as the receipt. The agent page is the
-        one that pays a small USDC fee per check over x402.
+        This dashboard verifies the proof on Stellar and keeps the transaction hash as the receipt. The agent dashboard
+        pays a small USDC fee per check over x402.
       </p>
 
-      <section className="card">
-        <h2>What you need</h2>
+      <section className="panel">
+        <h2>What does the applicant need to earn?</h2>
         <div className="grid three">
           <label>
             Rent (KES)
@@ -76,7 +92,7 @@ export function VerifierPage() {
             <input value={months} onChange={(event) => setMonths(event.target.value.replace(/[^\d]/g, ""))} />
           </label>
         </div>
-        <p>
+        <p className="threshold-banner">
           Threshold: <strong>KES {threshold}</strong> a month for {months} months.
         </p>
         <label>
@@ -85,21 +101,23 @@ export function VerifierPage() {
         </label>
       </section>
 
-      <section className="card">
+      <section className="panel">
         <h2>Proof from the applicant</h2>
-        <textarea value={proof} onChange={(event) => setProof(event.target.value)} rows={12} placeholder="Paste the proof JSON" />
-        <button type="button" disabled={busy || !proof.trim()} onClick={() => void check()}>
-          Verify on Stellar
+        <p className="muted">Paste the proof JSON. If a worker made one in this browser, it is already here.</p>
+        <textarea value={proof} onChange={(event) => setProof(event.target.value)} rows={10} placeholder="Paste the proof JSON" />
+        <button type="button" className="btn" disabled={busy || !proof.trim()} onClick={() => void check()}>
+          {busy ? "Checking on Stellar…" : "Verify on Stellar"}
         </button>
       </section>
 
       {result ? (
-        <section className={`card result ${result.pass ? "pass" : "fail"}`}>
-          <h2>{result.pass ? "Pass" : "Fail"}</h2>
+        <section className={`panel result ${result.pass ? "pass" : "fail"}`}>
+          <p className="eyebrow">{result.pass ? "Pass" : "Fail"}</p>
+          <h2>{result.pass ? "This claim meets the rule." : "This claim does not meet the rule."}</h2>
           <p>
             {result.pass
-              ? `This claim meets at least KES ${result.thresholdKes} a month for ${result.nMonths} months.`
-              : `This claim does not meet KES ${result.thresholdKes} a month for ${result.nMonths} months.`}
+              ? `At least KES ${result.thresholdKes} a month for ${result.nMonths} months.`
+              : `Not enough for KES ${result.thresholdKes} a month for ${result.nMonths} months.`}
           </p>
           <p>Signer: {result.issuerLabel}</p>
           <p>
@@ -113,6 +131,6 @@ export function VerifierPage() {
       ) : null}
 
       {error ? <p className="error">{error}</p> : null}
-    </main>
+    </DashboardShell>
   );
 }

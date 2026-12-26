@@ -1,6 +1,8 @@
 import { useState } from "react";
-import { buildIncomeProfile, lastNMonths, parseStatementText } from "@kipato/core";
+import { buildIncomeProfile, lastNMonths, parseStatementText } from "@kipato/core/browser";
 import { api, jsonBody } from "../api";
+import { portraitFor } from "../auth";
+import { DashboardShell } from "../components/DashboardShell";
 
 type ScreenResult = {
   criteria: string;
@@ -17,6 +19,12 @@ type ScreenResult = {
     explorer: string | null;
   }[];
 };
+
+const APPLICANTS = [
+  { name: "Amina Otieno", sample: "amina-statement.txt", note: "Writer · sample stays in this browser" },
+  { name: "Brian Otieno", sample: "brian-statement.txt", note: "Gig worker · one quieter month" },
+  { name: "Chebet Kiptoo", sample: "chebet-statement.txt", note: "Designer · steady sample income" },
+];
 
 async function proofFor(sample: string, thresholdKes: string) {
   // Parse the sample in this browser. The raw statement is not uploaded.
@@ -61,13 +69,8 @@ export function AgentPage() {
       setStep("Turning the criteria into a threshold…");
       const thresholdKes = "45000";
       setStep("Building proofs for three sample applicants. Statements stay in this browser.");
-      const samples = [
-        { name: "Amina Otieno", sample: "amina-statement.txt" },
-        { name: "Brian Otieno", sample: "brian-statement.txt" },
-        { name: "Chebet Kiptoo", sample: "chebet-statement.txt" },
-      ];
       const applicants = [];
-      for (const row of samples) {
+      for (const row of APPLICANTS) {
         try {
           applicants.push({ name: row.name, proof: await proofFor(row.sample, thresholdKes) });
         } catch (err) {
@@ -88,53 +91,78 @@ export function AgentPage() {
     }
   }
 
+  const guide = result
+    ? "The shortlist is ready. Pass or fail comes from the contract, not from me."
+    : busy
+      ? step || "Working through the applicants now."
+      : "Write the rule, then let me screen Amina, Brian and Chebet. I never open their statements for the verifier.";
+
   return (
-    <main className="page">
-      <p className="eyebrow">Verifier agent · rule-based mode, no AI key required</p>
-      <h1>Screen several applicants without reading statements.</h1>
+    <DashboardShell
+      eyebrow="Agent · rule-based mode, no AI key required"
+      title="Screen several applicants without reading statements."
+      guide={guide}
+      steps={[
+        { id: "rule", label: "Write the rule", done: Boolean(criteria.trim()) },
+        { id: "screen", label: "Screen applicants", done: Boolean(result) || busy },
+        { id: "list", label: "Read the shortlist", done: Boolean(result) },
+      ]}
+    >
       <p className="lede">
         The agent turns a messy rule into a threshold, asks each applicant for a proof, pays a small fee per check, and
         writes a shortlist. AI never decides trust. The contract does.
       </p>
 
-      <section className="card">
+      <section className="panel">
         <label>
           Criteria
           <input value={criteria} onChange={(event) => setCriteria(event.target.value)} />
         </label>
-        <button type="button" disabled={busy} onClick={() => void run()}>
-          Screen Amina, Brian and Chebet
+        <div className="pick-grid">
+          {APPLICANTS.map((row) => (
+            <article key={row.name} className="pick-card static">
+              <img src={portraitFor(row.name)} alt="" />
+              <strong>{row.name}</strong>
+              <span>{row.note}</span>
+            </article>
+          ))}
+        </div>
+        <button type="button" className="btn" disabled={busy} onClick={() => void run()}>
+          {busy ? "Screening…" : "Screen Amina, Brian and Chebet"}
         </button>
         {step ? <p className="muted">{step}</p> : null}
       </section>
 
       {result ? (
-        <section className="card">
+        <section className="panel">
           <h2>Shortlist</h2>
           <p>
-            Threshold KES {result.thresholdKes} for {result.nMonths} months. Spent{" "}
-            {result.spentCents} USDC cents of a {result.spendCapCents} cent cap. Mode: {result.mode}.
+            Threshold KES {result.thresholdKes} for {result.nMonths} months. Spent {result.spentCents} USDC cents of a{" "}
+            {result.spendCapCents} cent cap. Mode: {result.mode}.
           </p>
           {result.shortlist.map((row) => (
-            <article key={row.name} className={`result ${row.pass ? "pass" : "fail"}`}>
-              <h3>
-                {row.name}: {row.pass ? "Pass" : "Fail"}
-              </h3>
-              <p>{row.explanation}</p>
-              {row.txHash ? (
-                <p>
-                  Receipt:{" "}
-                  <a href={row.explorer ?? "#"} target="_blank" rel="noreferrer">
-                    {row.txHash}
-                  </a>
-                </p>
-              ) : null}
+            <article key={row.name} className={`result-card ${row.pass ? "pass" : "fail"}`}>
+              <img src={portraitFor(row.name)} alt="" />
+              <div>
+                <h3>
+                  {row.name}: {row.pass ? "Pass" : "Fail"}
+                </h3>
+                <p>{row.explanation}</p>
+                {row.txHash ? (
+                  <p>
+                    Receipt:{" "}
+                    <a href={row.explorer ?? "#"} target="_blank" rel="noreferrer">
+                      {row.txHash}
+                    </a>
+                  </p>
+                ) : null}
+              </div>
             </article>
           ))}
         </section>
       ) : null}
 
       {error ? <p className="error">{error}</p> : null}
-    </main>
+    </DashboardShell>
   );
 }
