@@ -30,6 +30,36 @@ Explorer:
 - [valid proof](https://stellar.expert/explorer/testnet/tx/5884dfb0b03e456e9802b6cc1b014ecc78af02dfd65b6b82eace5b7a8d03aa8c)
 - [contract](https://lab.stellar.org/r/testnet/contract/CDTXK3AIOZDDWTW6VOJJTZFOETNBHC6PPOTOVDHY7TVA4KHEW55OU43H)
 
+## 26 Dec 2026: income-proof receipts
+
+The income-proof contract was redeployed so a successful verify stores a public receipt. The 25 Dec contract is superseded.
+
+| Item | Value |
+| --- | --- |
+| Network | Stellar testnet |
+| Income verifier (unchanged) | `CDJ344AB6IEBUUWVW5MQR6HYSY26SY7QQ3CYFHFPPS7IHONOWKRKWFIT` |
+| Income-proof WASM upload tx | `a81a88a4fac7052bd34dbe1e19182078aa081ac1207ef767354b6ca64b7dc5d5` |
+| Income-proof deploy tx | `2d20a2c92b8ac41bdcea60e00af77e4d5c67b42cff2ff959687aa7dab9abc4ca` |
+| Income-proof contract | `CDPRHAI32ZF2D5HRKKXWYU3BRYAJPN45OSL6FWHCXZW5NM75WYLTM6ME` |
+| Init tx | `187de616ab00788dfa2a50a8c4a3bc3aa5c99c523d0b4d37132528f2139a5d42` |
+| Add issuer tx | `92e4cc9fdf757cc058bb8c85520f05fc139d1b9a719265df0c841c1a30667769` |
+| Fresh Chebet pass tx | `f1598503460776708a7e9540e68eac2ad3913b123a9651be8d91e679f2bb2868` |
+| Receipt nonce | `5a708a389e30be9669897fdbae9c446ba4505eb6b493ca7a3075e108c3ec0c07` |
+| Demo Chebet pass tx | `af7afb704849d3e7c27040b479ca9b5983a7d9ee7128e36f662fe01d2c9a7954` |
+| Demo Amina pass tx | `82ab2db597ad23d46ed337c062de836b8f810fbe1465ce43917a85904a4f694a` |
+| Wanjiru passport tx | `d9fd8128e501c285a42fe935e2c6f91b745a26c6a1fcf750cf4c547a1cab5929` |
+| Wanjiru passport nonce | `e14a5b8e10085e6aca556092ae278977868c1ee19a75a18ea31bf86846566609` |
+| Superseded income-proof contract | `CADPCX247LOXNLQCUHSINDASBFVGIAEUZP2KCWPLXTSRRTDCUAPUNVKS` |
+
+`get_receipt` on the first nonce returned threshold 45000, 3 months, first month 202609, and the simulated issuer id. The Wanjiru passport receipt returned threshold 30000 for 3 months of sales-only income.
+
+Explorer:
+
+- [new income-proof contract](https://lab.stellar.org/r/testnet/contract/CDPRHAI32ZF2D5HRKKXWYU3BRYAJPN45OSL6FWHCXZW5NM75WYLTM6ME)
+- [fresh Chebet pass](https://stellar.expert/explorer/testnet/tx/f1598503460776708a7e9540e68eac2ad3913b123a9651be8d91e679f2bb2868)
+- [Wanjiru passport pass](https://stellar.expert/explorer/testnet/tx/d9fd8128e501c285a42fe935e2c6f91b745a26c6a1fcf750cf4c547a1cab5929)
+- [public passport](http://127.0.0.1:5173/p/e14a5b8e10085e6aca556092ae278977868c1ee19a75a18ea31bf86846566609?tx=d9fd8128e501c285a42fe935e2c6f91b745a26c6a1fcf750cf4c547a1cab5929)
+
 ## 25 Dec 2026: income proof
 
 The income circuit, UltraHonk verifier, and income-proof contract were deployed and checked on testnet the same day.
@@ -60,7 +90,7 @@ A reused nonce was rejected on-chain with contract error `#4`. A wrong wallet wa
 
 The verifier WASM was already on the ledger from the toy deploy, so this income verifier deploy did not upload it again.
 
-x402 payment hashes are not listed here. The agent and payee accounts have USDC trustlines, but Circle faucet USDC had not arrived when this record was written.
+x402 payment hashes are not listed here. The agent and payee accounts have USDC trustlines, but Circle faucet USDC had not arrived when this record was written. On 26 Dec 2026 the agent and payee still held 0 USDC, so no settled payment hash exists.
 
 Explorer:
 
