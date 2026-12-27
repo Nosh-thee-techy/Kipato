@@ -10,6 +10,7 @@ import {
   hexToBytes,
   randomBytes,
   signMonthlyTotals,
+  testnetExplorerTxUrl,
   type SignedIncome,
 } from "@kipato/core";
 import { resolveCriteria, screenApplicants } from "./agent.js";
@@ -219,7 +220,7 @@ export async function createApp(options: AppOptions = {}): Promise<Express> {
         issuerLabel: "SIMULATED issuer",
         contractId: env.contractId,
         txHash,
-        explorer: txHash ? `https://stellar.expert/explorer/testnet/tx/${txHash}` : null,
+        explorer: txHash ? testnetExplorerTxUrl(txHash) : null,
         learned: "pass for the threshold, the month count, and who signed the data",
         hidden: "the statement, clients, balances and exact monthly amounts",
       };

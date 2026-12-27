@@ -27,7 +27,7 @@ Native Barretenberg 6.1.0 crashes on this machine with an illegal instruction. T
 
 Explorer:
 
-- [valid proof](https://stellar.expert/explorer/testnet/tx/5884dfb0b03e456e9802b6cc1b014ecc78af02dfd65b6b82eace5b7a8d03aa8c)
+- [valid proof](https://testnet.sorobanscan.com/transactions/5884dfb0b03e456e9802b6cc1b014ecc78af02dfd65b6b82eace5b7a8d03aa8c)
 - [contract](https://lab.stellar.org/r/testnet/contract/CDTXK3AIOZDDWTW6VOJJTZFOETNBHC6PPOTOVDHY7TVA4KHEW55OU43H)
 
 ## 26 Dec 2026: income-proof receipts
@@ -56,8 +56,8 @@ The income-proof contract was redeployed so a successful verify stores a public 
 Explorer:
 
 - [new income-proof contract](https://lab.stellar.org/r/testnet/contract/CDPRHAI32ZF2D5HRKKXWYU3BRYAJPN45OSL6FWHCXZW5NM75WYLTM6ME)
-- [fresh Chebet pass](https://stellar.expert/explorer/testnet/tx/f1598503460776708a7e9540e68eac2ad3913b123a9651be8d91e679f2bb2868)
-- [Wanjiru passport pass](https://stellar.expert/explorer/testnet/tx/d9fd8128e501c285a42fe935e2c6f91b745a26c6a1fcf750cf4c547a1cab5929)
+- [fresh Chebet pass](https://testnet.sorobanscan.com/transactions/f1598503460776708a7e9540e68eac2ad3913b123a9651be8d91e679f2bb2868)
+- [Wanjiru passport pass](https://testnet.sorobanscan.com/transactions/d9fd8128e501c285a42fe935e2c6f91b745a26c6a1fcf750cf4c547a1cab5929)
 - [public passport](http://127.0.0.1:5173/p/e14a5b8e10085e6aca556092ae278977868c1ee19a75a18ea31bf86846566609?tx=d9fd8128e501c285a42fe935e2c6f91b745a26c6a1fcf750cf4c547a1cab5929)
 
 ## 25 Dec 2026: income proof
@@ -96,5 +96,5 @@ Explorer:
 
 - [income verifier](https://lab.stellar.org/r/testnet/contract/CDJ344AB6IEBUUWVW5MQR6HYSY26SY7QQ3CYFHFPPS7IHONOWKRKWFIT)
 - [income-proof contract](https://lab.stellar.org/r/testnet/contract/CADPCX247LOXNLQCUHSINDASBFVGIAEUZP2KCWPLXTSRRTDCUAPUNVKS)
-- [Chebet pass](https://stellar.expert/explorer/testnet/tx/fc1b7df8d0636b18dead6d92ac06d5021be623bb49df7a4fb0db7c23ff4386bb)
-- [Amina pass](https://stellar.expert/explorer/testnet/tx/d302744405103ae9bea46550dd6ae330352c820342ca18de5b8b19ed18b238cd)
+- [Chebet pass](https://testnet.sorobanscan.com/transactions/fc1b7df8d0636b18dead6d92ac06d5021be623bb49df7a4fb0db7c23ff4386bb)
+- [Amina pass](https://testnet.sorobanscan.com/transactions/d302744405103ae9bea46550dd6ae330352c820342ca18de5b8b19ed18b238cd)

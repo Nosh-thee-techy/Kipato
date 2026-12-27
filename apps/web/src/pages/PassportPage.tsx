@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
+import { testnetExplorerTxUrl } from "@kipato/core/browser";
 
 type ReceiptView = {
   nonceHex: string;
@@ -60,7 +61,7 @@ export function PassportPage() {
   }, [nonce]);
 
   const hash = receipt?.txHash ?? tx;
-  const explorer = hash ? `https://stellar.expert/explorer/testnet/tx/${hash}` : null;
+  const explorer = hash ? testnetExplorerTxUrl(hash) : null;
   const invoke = receipt
     ? `stellar contract invoke --id ${receipt.contractId} --network testnet -- get_receipt --nonce ${nonce}`
     : "";
