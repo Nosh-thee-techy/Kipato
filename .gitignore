@@ -13,3 +13,4 @@ coverage/
 apps/web/dist/
 .toolchain-dl/
 circuits/**/target/
+.vercel

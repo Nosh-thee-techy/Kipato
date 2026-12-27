@@ -1,0 +1,12 @@
+node_modules
+.git
+.env
+.env.*
+.env.local
+contracts/income_proof/target
+.stellar
+.toolchain-dl
+coverage
+*.log
+apps/web/dist
+.vercel
