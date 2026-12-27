@@ -8,15 +8,18 @@ The work is split into six sections. The gate is Section 1 and 2 working togethe
 
 ### Resolved (as of 25 Dec)
 
-1. A Noir UltraHonk verifier for Soroban exists (Nethermind's `rs-soroban-ultrahonk`). The optimized version uses about 80M of the 400M CPU instruction limit per transaction, and proofs are padded to about 14.6 KB. Confirm the exact version on the hackathon's Resources tab.
+1. A Noir UltraHonk verifier for Soroban exists (Nethermind's `rs-soroban-ultrahonk`). The optimized version uses about 80M of the 400M CPU instruction limit per transaction, and proofs are padded to about 14.6 KB. The Resources tab, read on 27 Dec 2026, names that repo and does not pin a release tag.
 2. x402 on Stellar uses the packages `@x402/core`, `@x402/express`, `@x402/fetch` and `@x402/stellar`, plus a facilitator. The payee and payer accounts both need a USDC trustline, and testnet USDC comes from the Circle faucet.
+
+### Resolved (as of 27 Dec)
+
+6. The Official Rules and Resources tabs were read. Eligibility, prior-work scoring, AI-tool guidance, and payout or identity checks are in [`docs/SUBMISSION.md`](docs/SUBMISSION.md).
 
 ### Still open
 
 3. Which signature scheme can the circuit check cheaply?
 4. Can x402 pay a contract address? Unconfirmed, so use a normal G... account as the payee.
 5. What does a real M-Pesa statement look like as text? Needs a sample with names and numbers removed.
-6. The Official Rules have not been read. Read the Rules tab for eligibility, rules on prior work and AI tools, and payout or identity checks.
 
 Findings so far are in [`docs/UNKNOWNS.md`](docs/UNKNOWNS.md).
 
