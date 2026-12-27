@@ -1,7 +1,8 @@
 import cors from "cors";
 import express, { type Express, type Request, type Response } from "express";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { Keypair } from "@stellar/stellar-sdk";
 import {
   SIMULATED_ISSUER_LABEL,
@@ -14,7 +15,7 @@ import {
   type SignedIncome,
 } from "@kipato/core";
 import { resolveCriteria, screenApplicants } from "./agent.js";
-import { readReceipt, readTrusted, verifyOnChain, type IncomeProofBundle } from "./chain.js";
+import { findVerifyTxHash, readReceipt, readTrusted, verifyOnChain, type IncomeProofBundle } from "./chain.js";
 import { env } from "./env.js";
 import { requireSecret } from "./keys.js";
 import { mountPayment, paymentConfigured } from "./payment.js";
@@ -25,6 +26,37 @@ const usedPayments = new Set<string>();
 const hits = new Map<string, { count: number; resetAt: number }>();
 const receiptCache = new Map<string, { expiresAt: number; body: unknown }>();
 const publishedTx = new Map<string, string>();
+const holdersFile = join(dirname(fileURLToPath(import.meta.url)), "../.published-holders.json");
+const publishedHolder = new Map<string, string>([
+  ["e14a5b8e10085e6aca556092ae278977868c1ee19a75a18ea31bf86846566609", "Wanjiru Njeri"],
+  ["6971832a4fcf9f5af85b64c82dce7d62220b77aeacbda2cb6176490a74d6f833", "Wanjiru Njeri"],
+]);
+
+function cleanHolderName(value: unknown): string | null {
+  const name = String(value ?? "").replace(/\s+/g, " ").trim();
+  if (!name || name.length > 60) return null;
+  if (!/^[\p{L}][\p{L} .'-]*$/u.test(name)) return null;
+  return name;
+}
+
+function loadHolders() {
+  try {
+    if (!existsSync(holdersFile)) return;
+    const parsed = JSON.parse(readFileSync(holdersFile, "utf8")) as Record<string, string>;
+    for (const [nonce, name] of Object.entries(parsed)) {
+      const clean = cleanHolderName(name);
+      if (/^[0-9a-f]{64}$/.test(nonce) && clean) publishedHolder.set(nonce, clean);
+    }
+  } catch {
+    // A missing file only means older receipts may have no attached name.
+  }
+}
+
+function saveHolders() {
+  writeFileSync(holdersFile, `${JSON.stringify(Object.fromEntries(publishedHolder), null, 2)}\n`);
+}
+
+loadHolders();
 
 export type AppOptions = {
   requirePayment?: boolean;
@@ -214,7 +246,15 @@ export async function createApp(options: AppOptions = {}): Promise<Express> {
         return;
       }
       const issuerTrusted = await readTrusted(receipt.issuerIdHex);
-      const txHash = publishedTx.get(nonceHex) ?? null;
+      let txHash = publishedTx.get(nonceHex) ?? null;
+      if (!txHash) {
+        try {
+          txHash = await findVerifyTxHash(receipt);
+          if (txHash) publishedTx.set(nonceHex, txHash);
+        } catch {
+          txHash = null;
+        }
+      }
       const body = {
         ...receipt,
         nonceHex,
@@ -226,6 +266,7 @@ export async function createApp(options: AppOptions = {}): Promise<Express> {
         explorer: txHash ? testnetExplorerTxUrl(txHash) : null,
         learned: "pass for the threshold, the month count, and who signed the data",
         hidden: "the statement, clients, balances and exact monthly amounts",
+        holderName: publishedHolder.get(nonceHex) ?? null,
       };
       receiptCache.set(nonceHex, { expiresAt: Date.now() + 30_000, body });
       res.json(body);
@@ -261,14 +302,22 @@ export async function createApp(options: AppOptions = {}): Promise<Express> {
       // The service pays the testnet fee so a landlord can open a link with no wallet.
       const chain = await verifyOnChain(bundle);
       publishedTx.set(proof.nonceHex, chain.txHash);
+      const holderName = cleanHolderName(req.body?.holderName);
+      if (holderName) {
+        publishedHolder.set(proof.nonceHex, holderName);
+        saveHolders();
+      }
       receiptCache.delete(proof.nonceHex);
       const proto = String(req.headers["x-forwarded-proto"] ?? req.protocol ?? "http");
       const host = String(req.headers["x-forwarded-host"] ?? req.headers.host ?? `127.0.0.1:${process.env.WEB_PORT ?? "5173"}`);
+      const linkParams = new URLSearchParams({ tx: chain.txHash });
+      if (holderName) linkParams.set("name", holderName);
       res.json({
         nonceHex: proof.nonceHex,
         txHash: chain.txHash,
         explorer: chain.explorer,
-        link: `${proto}://${host}/p/${proof.nonceHex}?tx=${chain.txHash}`,
+        holderName,
+        link: `${proto}://${host}/p/${proof.nonceHex}?${linkParams.toString()}`,
         simulatedIssuer: true,
       });
     } catch (error) {
