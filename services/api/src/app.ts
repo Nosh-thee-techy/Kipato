@@ -1,14 +1,14 @@
 import cors from "cors";
 import express, { type Express, type Request, type Response } from "express";
 import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import { Keypair } from "@stellar/stellar-sdk";
 import {
   SIMULATED_ISSUER_LABEL,
   bytesToHex,
   hexToBytes,
   randomBytes,
+  repoFile,
   signMonthlyTotals,
   testnetExplorerTxUrl,
   type SignedIncome,
@@ -20,7 +20,7 @@ import { requireSecret } from "./keys.js";
 import { mountPayment, paymentConfigured } from "./payment.js";
 import { proveIncome, type ProveResult } from "./prover.js";
 
-const samplesDir = join(dirname(fileURLToPath(import.meta.url)), "../../../samples");
+const samplesDir = repoFile("samples");
 const usedPayments = new Set<string>();
 const hits = new Map<string, { count: number; resetAt: number }>();
 const receiptCache = new Map<string, { expiresAt: number; body: unknown }>();
@@ -43,6 +43,7 @@ function rateLimit(ip: string): boolean {
 
 export async function createApp(options: AppOptions = {}): Promise<Express> {
   const app = express();
+  app.set("trust proxy", 1);
   app.use(cors());
   app.use(express.json({ limit: "512kb" }));
 
@@ -185,7 +186,9 @@ export async function createApp(options: AppOptions = {}): Promise<Express> {
       const criteria = String(req.body?.criteria ?? "3x rent of 15000 for 3 months");
       const applicants = Array.isArray(req.body?.applicants) ? req.body.applicants : [];
       const mode = req.body?.mode === "llm" ? "llm" : "rule-based";
-      const result = await screenApplicants(criteria, applicants, `http://127.0.0.1:${env.apiPort}`, mode);
+      const proto = String(req.headers["x-forwarded-proto"] ?? req.protocol ?? "http");
+      const host = String(req.headers["x-forwarded-host"] ?? req.headers.host ?? `127.0.0.1:${env.apiPort}`);
+      const result = await screenApplicants(criteria, applicants, `${proto}://${host}`, mode);
       res.json(result);
     } catch (error) {
       res.status(500).json({ error: error instanceof Error ? error.message : "screen failed" });
@@ -259,12 +262,13 @@ export async function createApp(options: AppOptions = {}): Promise<Express> {
       const chain = await verifyOnChain(bundle);
       publishedTx.set(proof.nonceHex, chain.txHash);
       receiptCache.delete(proof.nonceHex);
-      const webPort = process.env.WEB_PORT ?? "5173";
+      const proto = String(req.headers["x-forwarded-proto"] ?? req.protocol ?? "http");
+      const host = String(req.headers["x-forwarded-host"] ?? req.headers.host ?? `127.0.0.1:${process.env.WEB_PORT ?? "5173"}`);
       res.json({
         nonceHex: proof.nonceHex,
         txHash: chain.txHash,
         explorer: chain.explorer,
-        link: `http://127.0.0.1:${webPort}/p/${proof.nonceHex}?tx=${chain.txHash}`,
+        link: `${proto}://${host}/p/${proof.nonceHex}?tx=${chain.txHash}`,
         simulatedIssuer: true,
       });
     } catch (error) {
