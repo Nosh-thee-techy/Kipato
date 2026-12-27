@@ -1,6 +1,4 @@
 import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { Noir } from "@noir-lang/noir_js";
 import { BackendType, Barretenberg, UltraHonkBackend } from "@aztec-foundation/bb.js";
 import {
@@ -10,10 +8,11 @@ import {
   hexToBytes,
   monthId,
   publicInputs,
+  repoFile,
   type SignedIncome,
 } from "@kipato/core";
 
-const circuitPath = join(dirname(fileURLToPath(import.meta.url)), "../../../circuits/income/target/income.json");
+const circuitPath = repoFile("circuits/income/target/income.json");
 
 export type ProveRequest = {
   signed: SignedIncome;

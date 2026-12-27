@@ -1,3 +1,4 @@
+export * from "./paths.js";
 export * from "./bytes.js";
 export * from "./fields.js";
 export * from "./money.js";

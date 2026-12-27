@@ -1,10 +1,9 @@
 import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { Noir } from "@noir-lang/noir_js";
 import { fieldToBytes32 } from "./fields.js";
+import { repoFile } from "./paths.js";
 
-const circuitPath = join(dirname(fileURLToPath(import.meta.url)), "../../../circuits/hash/target/hash.json");
+const circuitPath = repoFile("circuits/hash/target/hash.json");
 
 let noirPromise: Promise<Noir> | null = null;
 
