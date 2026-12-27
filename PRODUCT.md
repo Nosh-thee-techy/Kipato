@@ -98,6 +98,7 @@ Roadmap, not built:
 - Demand and willingness to pay are unproven.
 - Statement parsing depends on the layout and is tested only on the samples we have.
 - Smartphone only, testnet only.
+- The hackathon Resources tab says the Noir verifier proves that a statement holds but does not hide inputs yet. Monthly amounts stay private circuit inputs. Public inputs still include the wallet, threshold, months, issuer, nonce and expiry.
 
 ## Principles
 

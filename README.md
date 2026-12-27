@@ -4,9 +4,9 @@ Prove what you earn, without showing everything.
 
 Kipato lets a Kenyan seller prove "I earn at least KES X a month" without handing over an M-Pesa statement. A landlord can open a passport link. A verifier's agent can check claims on Stellar and pay a small USDC fee per check over x402.
 
-Read [`PRODUCT.md`](PRODUCT.md) first. The 26 Dec 2026 build spec is the source for this loop. Testnet IDs are in [`docs/TESTNET.md`](docs/TESTNET.md).
+Read [`PRODUCT.md`](PRODUCT.md) first. The 26 Dec 2026 build spec is the source for this loop. Testnet IDs are in [`docs/TESTNET.md`](docs/TESTNET.md). Hackathon rules and submission notes are in [`docs/SUBMISSION.md`](docs/SUBMISSION.md).
 
-## What a stranger can run
+## How to run
 
 ```bash
 npm install
@@ -23,9 +23,13 @@ In another terminal, with the API already running:
 npm run demo
 ```
 
-`npm run demo` screens three synthetic applicants, prints a Wanjiru passport link, and attempts one paid x402 check. If the agent account has no testnet USDC, the demo says so and does not invent a payment hash. Settled payment hashes are in [`docs/TESTNET.md`](docs/TESTNET.md).
+`npm start` is the one command that starts the demo after setup and deploy. `npm run demo` screens three synthetic applicants, prints a Wanjiru passport link, and attempts one paid x402 check. If the agent account has no testnet USDC, the demo says so and does not invent a payment hash. Settled payment hashes are in [`docs/TESTNET.md`](docs/TESTNET.md).
 
-Setup writes secrets to `.env`. Deploy writes contract IDs to `.env` only after the transactions succeed. `.env` stays out of git.
+Setup writes secrets to `.env`. Deploy writes contract IDs to `.env` only after the transactions succeed. `.env` stays out of git. Environment variable names are listed below. No secrets belong in git.
+
+On Windows PowerShell, if `npm` is blocked by the execution policy, use `npm.cmd` for the same commands.
+
+Deploy currently expects Stellar CLI at `C:\Program Files (x86)\Stellar CLI\stellar.exe`. The hackathon Resources tab pins Stellar CLI 30.0.1.
 
 ## The loop
 
@@ -85,9 +89,20 @@ Getting testnet USDC from the Circle faucet is a manual step for the agent and p
 - Statements and orders in `samples/` are invented. A real redacted Safaricom export has not been tested.
 - Testnet only.
 - Demand and willingness to pay are unvalidated.
-- Official hackathon rules were not yet read when this README was written.
 - Native Barretenberg 6.1.0 crashes on this machine. Proving uses the matching WASM backend.
 - x402 payment hashes are recorded only after a settled payment. The 27 Dec 2026 hashes above are those settled fees.
+- The hackathon Resources tab says the Noir verifier proves that a statement holds but does not hide inputs yet. Kipato keeps monthly amounts as private circuit inputs. Public inputs still include the wallet, threshold, month count, first month, issuer id, nonce and expiry. This is a testnet demo.
+
+## Hackathon
+
+This repo is for Stellar Hacks: Full Orbit. The Official Rules, last updated 9 Dec 2026, and the Resources tab were read on 27 Dec 2026. Notes are in [`docs/SUBMISSION.md`](docs/SUBMISSION.md).
+
+- Only work done during the 14–29 Dec 2026 submission period is scored.
+- The submission must be original work, or use third-party material the author has the right to use. Prior ideas are credited below. No earlier project code is copied.
+- The Official Rules do not ban AI coding tools. The Resources tab recommends them. In this product the LLM never decides trust.
+- A demo video is optional.
+- Judges clone and run the repo. Claims they cannot confirm count as not done. Fake or borrowed on-chain evidence is disqualifying.
+- A prize, if awarded, is paid in XLM after Didit identity verification, a Stellar address the payee controls, and any requested tax forms, within 14 days of notice.
 
 ## Credit
 
