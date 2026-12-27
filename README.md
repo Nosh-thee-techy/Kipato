@@ -23,7 +23,7 @@ In another terminal, with the API already running:
 npm run demo
 ```
 
-`npm run demo` screens three synthetic applicants, prints a Wanjiru passport link, and attempts one paid x402 check. If the agent account has no testnet USDC, the demo says so and does not invent a payment hash.
+`npm run demo` screens three synthetic applicants, prints a Wanjiru passport link, and attempts one paid x402 check. If the agent account has no testnet USDC, the demo says so and does not invent a payment hash. Settled payment hashes are in [`docs/TESTNET.md`](docs/TESTNET.md).
 
 Setup writes secrets to `.env`. Deploy writes contract IDs to `.env` only after the transactions succeed. `.env` stays out of git.
 
@@ -57,6 +57,11 @@ A fresh Chebet pass on the receipt contract is `f1598503460776708a7e9540e68eac2a
 
 A Wanjiru passport from the 26 Dec demo is [http://127.0.0.1:5173/p/e14a5b8e10085e6aca556092ae278977868c1ee19a75a18ea31bf86846566609?tx=d9fd8128e501c285a42fe935e2c6f91b745a26c6a1fcf750cf4c547a1cab5929](http://127.0.0.1:5173/p/e14a5b8e10085e6aca556092ae278977868c1ee19a75a18ea31bf86846566609?tx=d9fd8128e501c285a42fe935e2c6f91b745a26c6a1fcf750cf4c547a1cab5929). The matching Stellar transaction is `d9fd8128e501c285a42fe935e2c6f91b745a26c6a1fcf750cf4c547a1cab5929`.
 
+Settled x402 check fees from 27 Dec 2026:
+
+- `c66a4a264849e76de1e6c0ddf1c5a9c1072092cd7cb4afaff44ce0a39180caed`
+- `0e1d7c4163bcc5ad2a1359b33a6c86a33d295ad3a5dcd561f080eeed40073cea`
+
 ## Environment
 
 Copy is not required after `npm run setup`. The important names are:
@@ -82,7 +87,7 @@ Getting testnet USDC from the Circle faucet is a manual step for the agent and p
 - Demand and willingness to pay are unvalidated.
 - Official hackathon rules were not yet read when this README was written.
 - Native Barretenberg 6.1.0 crashes on this machine. Proving uses the matching WASM backend.
-- x402 payment hashes are recorded only after a settled payment. If the agent wallet has 0 USDC, there is no settled payment hash.
+- x402 payment hashes are recorded only after a settled payment. The 27 Dec 2026 hashes above are those settled fees.
 
 ## Credit
 
