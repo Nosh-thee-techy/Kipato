@@ -2,6 +2,34 @@
 
 Written only after the transactions existed. Testnet only.
 
+## 27 Dec 2026: x402 USDC check fees
+
+The agent account received Circle faucet USDC on Stellar testnet. A paid screening then settled two `/v1/check` fees. Each payment moved `0.01` USDC from the agent to the payee. Brian failed before a proof existed, so that check was unpaid.
+
+| Item | Value |
+| --- | --- |
+| Network | Stellar testnet |
+| Agent | `GDS36N3INXOAHOTDVUQGOR5IQRDPFXZ6L66UEOIVAJDJP6LBK5V3MO5X` |
+| Payee | `GAGWJNW2K4R5TQHCEHJDRE3QZ7CGMBI5Y4IDEDVAODHTOZAMC74AZX2J` |
+| USDC issuer | `GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5` |
+| USDC contract | `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA` |
+| Fee | `0.01` USDC per paid check |
+| First payment tx | `c66a4a264849e76de1e6c0ddf1c5a9c1072092cd7cb4afaff44ce0a39180caed` |
+| First payment ledger | `6468341` |
+| Second payment tx | `0e1d7c4163bcc5ad2a1359b33a6c86a33d295ad3a5dcd561f080eeed40073cea` |
+| Second payment ledger | `6468344` |
+| Agent USDC after the run | `19.98` |
+| Payee USDC after the run | `0.02` |
+
+Horizon confirmed both transactions as successful USDC transfers from the agent to the payee.
+
+Explorer:
+
+- [first payment](https://testnet.sorobanscan.com/transactions/c66a4a264849e76de1e6c0ddf1c5a9c1072092cd7cb4afaff44ce0a39180caed)
+- [second payment](https://testnet.sorobanscan.com/transactions/0e1d7c4163bcc5ad2a1359b33a6c86a33d295ad3a5dcd561f080eeed40073cea)
+- [first payment on Horizon](https://horizon-testnet.stellar.org/transactions/c66a4a264849e76de1e6c0ddf1c5a9c1072092cd7cb4afaff44ce0a39180caed)
+- [second payment on Horizon](https://horizon-testnet.stellar.org/transactions/0e1d7c4163bcc5ad2a1359b33a6c86a33d295ad3a5dcd561f080eeed40073cea)
+
 ## 25 Dec 2026: toy UltraHonk verifier
 
 This is the Nethermind verifier deployed with the **toy** circuit key. It is not the income-proof contract.
@@ -90,7 +118,7 @@ A reused nonce was rejected on-chain with contract error `#4`. A wrong wallet wa
 
 The verifier WASM was already on the ledger from the toy deploy, so this income verifier deploy did not upload it again.
 
-x402 payment hashes are not listed here. The agent and payee accounts have USDC trustlines, but Circle faucet USDC had not arrived when this record was written. On 26 Dec 2026 the agent and payee still held 0 USDC, so no settled payment hash exists.
+The x402 payment hashes from 27 Dec 2026 are listed in the section above.
 
 Explorer:
 
