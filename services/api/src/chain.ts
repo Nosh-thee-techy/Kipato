@@ -7,7 +7,7 @@ import {
   rpc,
   scValToNative,
 } from "@stellar/stellar-sdk";
-import { hexToBytes } from "@kipato/core";
+import { hexToBytes, testnetExplorerTxUrl } from "@kipato/core";
 import { env } from "./env.js";
 
 const networkPassphrase = Networks.TESTNET;
@@ -143,7 +143,7 @@ export async function verifyOnChain(proof: IncomeProofBundle): Promise<ChainVeri
       return {
         pass: Boolean(value?.pass ?? true),
         txHash: hash,
-        explorer: `https://stellar.expert/explorer/testnet/tx/${hash}`,
+        explorer: testnetExplorerTxUrl(hash),
       };
     }
     if (got.status === "FAILED") {

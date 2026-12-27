@@ -1,6 +1,7 @@
 import { wrapFetchWithPaymentFromConfig, decodePaymentResponseHeader } from "@x402/fetch";
 import { createEd25519Signer } from "@x402/stellar";
 import { ExactStellarScheme } from "@x402/stellar/exact/client";
+import { testnetExplorerTxUrl } from "@kipato/core";
 import { env } from "./env.js";
 import { requireSecret } from "./keys.js";
 
@@ -181,7 +182,7 @@ export async function screenApplicants(
         ? `${applicant.name} meets at least KES ${parsed.thresholdKes.toString()} a month for ${parsed.nMonths} months. Signed by ${body.issuerLabel ?? "the issuer"}.`
         : `${applicant.name} does not meet that threshold, or the check failed${body.error ? `: ${body.error}` : "."}`,
       txHash,
-      explorer: body.explorer ?? (txHash ? `https://stellar.expert/explorer/testnet/tx/${txHash}` : null),
+      explorer: body.explorer ?? (txHash ? testnetExplorerTxUrl(txHash) : null),
     });
   }
 
