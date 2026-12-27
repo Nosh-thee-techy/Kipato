@@ -520,6 +520,7 @@ th, td { text-align: left; padding: 8px 4px; border-bottom: 1px solid var(--line
   letter-spacing: 0.02em;
   text-transform: uppercase;
 }
+.id-fields .muted { margin: 4px 0 10px; font-size: 0.78rem; line-height: 1.35; }
 .id-main { margin-top: 18px; align-items: stretch; }
 .id-photo-col { width: 148px; flex: none; }
 .id-photo {

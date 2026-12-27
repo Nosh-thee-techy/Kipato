@@ -9,6 +9,7 @@ import {
 } from "@stellar/stellar-sdk";
 import { hexToBytes, testnetExplorerTxUrl } from "@kipato/core";
 import { env } from "./env.js";
+import { selectVerifyTxHash, type VerifyEvent } from "./verifyHash.js";
 
 const networkPassphrase = Networks.TESTNET;
 
@@ -84,16 +85,16 @@ function topicXdr(value: unknown, type: "symbol" | "bytes"): string {
   return nativeToScVal(value, { type }).toXDR("base64");
 }
 
-function eventMatchesReceipt(event: rpc.Api.EventResponse, receipt: ChainReceipt): boolean {
-  const closedAt = Math.floor(new Date(event.ledgerClosedAt).getTime() / 1000);
-  if (Math.abs(closedAt - Number(receipt.verifiedAt)) > 2) return false;
+function decodeVerifyEvent(event: rpc.Api.EventResponse): VerifyEvent {
   const payload = event.value ? scValToNative(event.value) : null;
-  if (!payload) return true;
-  const threshold = Array.isArray(payload) ? payload[0] : payload.threshold_kes ?? payload[0];
-  const months = Array.isArray(payload) ? payload[1] : payload.n_months ?? payload[1];
-  if (threshold != null && String(threshold) !== receipt.thresholdKes) return false;
-  if (months != null && Number(months) !== receipt.nMonths) return false;
-  return true;
+  const threshold = payload == null ? null : Array.isArray(payload) ? payload[0] : payload.threshold_kes ?? payload[0];
+  const months = payload == null ? null : Array.isArray(payload) ? payload[1] : payload.n_months ?? payload[1];
+  return {
+    txHash: event.txHash,
+    ledgerClosedAt: event.ledgerClosedAt,
+    thresholdKes: threshold == null ? null : String(threshold),
+    nMonths: months == null ? null : Number(months),
+  };
 }
 
 /** Recover the verify transaction hash from contract events when the API no longer has it in memory. */
@@ -119,8 +120,8 @@ export async function findVerifyTxHash(receipt: ChainReceipt): Promise<string | 
     const response = cursor
       ? await server.getEvents({ filters, cursor, limit: 100 })
       : await server.getEvents({ filters, startLedger, limit: 100 });
-    const match = response.events.find((event) => eventMatchesReceipt(event, receipt));
-    if (match?.txHash) return match.txHash;
+    const hash = selectVerifyTxHash(response.events.map(decodeVerifyEvent), receipt);
+    if (hash) return hash;
     if (!response.events.length || !response.cursor || response.cursor === cursor) break;
     cursor = response.cursor;
   }

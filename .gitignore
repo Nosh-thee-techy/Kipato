@@ -9,7 +9,6 @@ target/
 contracts/**/target/
 .stellar/
 deployed.local.json
-services/api/.published-holders.json
 coverage/
 .DS_Store
 *.log

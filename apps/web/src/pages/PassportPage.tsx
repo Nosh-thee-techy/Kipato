@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { testnetExplorerTxUrl } from "@kipato/core/browser";
+import { displayHolderName, testnetExplorerTxUrl } from "@kipato/core/browser";
 import { portraitFor } from "../auth";
 
 type ReceiptView = {
@@ -20,13 +20,6 @@ type ReceiptView = {
   hidden: string;
   holderName: string | null;
 };
-
-function cleanHolderName(value: string | null): string | null {
-  const name = String(value ?? "").replace(/\s+/g, " ").trim();
-  if (!name || name.length > 60) return null;
-  if (!/^[\p{L}][\p{L} .'-]*$/u.test(name)) return null;
-  return name;
-}
 
 type ViewState = "loading" | "verified" | "missing" | "expired" | "error";
 
@@ -77,7 +70,7 @@ export function PassportPage() {
   }, [nonce]);
 
   const hash = receipt?.txHash ?? tx;
-  const holderName = cleanHolderName(receipt?.holderName ?? null) ?? cleanHolderName(params.get("name"));
+  const holderName = displayHolderName(receipt?.holderName ?? null, params.get("name"));
   const explorer = hash ? testnetExplorerTxUrl(hash) : null;
   const invoke = receipt
     ? `stellar contract invoke --id ${receipt.contractId} --network testnet -- get_receipt --nonce ${nonce}`
@@ -161,6 +154,7 @@ export function PassportPage() {
                 <div className="id-fields">
                   <p className="id-label">Name</p>
                   <h1>{holderName ?? "Name not attached"}</h1>
+                  {holderName ? <p className="muted">Display name attached at publish. The receipt does not prove this name.</p> : null}
                   <p className="id-label">Claim</p>
                   <p className="id-claim">{claim}</p>
                   <p className="id-label">Status</p>
@@ -174,7 +168,7 @@ export function PassportPage() {
                 <p className="id-label">What this passport proves</p>
                 <ul>
                   <li>threshold met for {receipt.nMonths} months</li>
-                  <li>sales income only, not loans or refunds</li>
+                  <li>month count and issuer recorded on chain</li>
                   <li>signed by {receipt.issuerLabel}</li>
                   <li>statement, clients and balances stayed hidden</li>
                 </ul>
