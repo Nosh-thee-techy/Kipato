@@ -4,6 +4,8 @@ dist/
 .env.local
 *.wasm
 target/
+!circuits/hash/target/
+!circuits/income/target/
 contracts/**/target/
 .stellar/
 deployed.local.json
@@ -12,5 +14,9 @@ coverage/
 *.log
 apps/web/dist/
 .toolchain-dl/
-circuits/**/target/
+circuits/**/target/**
+!circuits/hash/target/
+!circuits/income/target/
+!circuits/hash/target/hash.json
+!circuits/income/target/income.json
 .vercel
