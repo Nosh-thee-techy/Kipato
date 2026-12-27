@@ -40,14 +40,38 @@ const MAX_THRESHOLD = 10_000_000n;
 const MIN_MONTHS = 1;
 const MAX_MONTHS = 6;
 
+const WORD_COUNTS: Record<string, number> = {
+  one: 1,
+  two: 2,
+  three: 3,
+  four: 4,
+  five: 5,
+  six: 6,
+};
+
+function parseKesAmount(raw: string, thousands?: string): bigint {
+  const value = BigInt(raw.replace(/,/g, ""));
+  return thousands ? value * 1000n : value;
+}
+
+function parseCount(text: string, digitPattern: RegExp, wordPattern: RegExp): number | null {
+  const digits = text.match(digitPattern);
+  if (digits?.[1]) return Number(digits[1]);
+  const words = text.match(wordPattern);
+  if (words?.[1]) return WORD_COUNTS[words[1].toLowerCase()] ?? null;
+  return null;
+}
+
 export function parseCriteria(text: string): ParsedCriteria {
-  const rent = text.match(/rent[^\d]*(\d[\d,]*)/i) ?? text.match(/(\d[\d,]*)\s*(?:kes|ksh)?\s*rent/i);
-  const multiple = text.match(/(\d+)\s*[x×]/i) ?? text.match(/(\d+)\s*times/i);
-  const months = text.match(/(\d+)\s*months?/i);
-  const rentKes = BigInt((rent?.[1] ?? "15000").replace(/,/g, ""));
-  const times = Number(multiple?.[1] ?? "3");
-  const nMonths = Number(months?.[1] ?? "3");
-  return { thresholdKes: rentKes * BigInt(times), nMonths, rentKes, multiple: times };
+  const rent = text.match(/rent[^\d]*(\d[\d,]*)\s*(k)?/i) ?? text.match(/(\d[\d,]*)\s*(k)?\s*(?:kes|ksh)?\s*rent/i);
+  const times = parseCount(text, /(\d+)\s*[x×]/i, /\b(one|two|three|four|five|six)\s*times/i)
+    ?? parseCount(text, /(\d+)\s*times/i, /\b(one|two|three|four|five|six)\s*[x×]/i)
+    ?? 3;
+  const months = parseCount(text, /(\d+)\s*months?/i, /\b(one|two|three|four|five|six)\s*months?/i)
+    ?? (/\blast quarter\b/i.test(text) ? 3 : null)
+    ?? 3;
+  const rentKes = rent ? parseKesAmount(rent[1], rent[2]) : 15000n;
+  return { thresholdKes: rentKes * BigInt(times), nMonths: months, rentKes, multiple: times };
 }
 
 function validParsed(thresholdKes: bigint, nMonths: number): boolean {
