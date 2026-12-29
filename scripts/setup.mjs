@@ -20,14 +20,28 @@ function parseEnv(text) {
   return values;
 }
 
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 async function fund(publicKey) {
-  const response = await fetch(`https://friendbot.stellar.org?addr=${publicKey}`);
-  if (!response.ok) throw new Error(`friendbot failed for ${publicKey}`);
+  let lastError = "";
+  for (let attempt = 1; attempt <= 5; attempt += 1) {
+    const response = await fetch(`https://friendbot.stellar.org?addr=${publicKey}`);
+    if (response.ok) return;
+    lastError = `${response.status} ${await response.text()}`;
+    await sleep(1000 * attempt);
+  }
+  throw new Error(`friendbot failed for ${publicKey}: ${lastError}`);
 }
 
 async function trustUsdc(secret) {
   const keypair = Keypair.fromSecret(secret);
   const account = await horizon.loadAccount(keypair.publicKey());
+  const alreadyTrusted = account.balances.some(
+    (balance) => balance.asset_code === "USDC" && balance.asset_issuer === usdc.issuer,
+  );
+  if (alreadyTrusted) return;
   const tx = new TransactionBuilder(account, {
     fee: "100000",
     networkPassphrase: Networks.TESTNET,

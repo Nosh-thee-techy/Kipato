@@ -8,6 +8,10 @@ Read [`PRODUCT.md`](PRODUCT.md) first. The 26 Dec 2026 build spec is the source 
 
 ## How to run
 
+Need Node 20 or later, Git, and Rust with `rustup`. Deploy installs the `wasm32v1-none` target if it is missing. If Stellar CLI is not on `PATH`, deploy downloads Stellar CLI 30.1.0 into `.toolchain-dl/`. Set `STELLAR_BIN` to use a different binary. The hackathon Resources tab pins Stellar CLI 30.0.1.
+
+On Windows, the contract build needs a working C linker. Visual Studio Build Tools with the C++ workload is enough. Deploy looks for those MSVC libraries if `LIB` is unset. If the native build is blocked, deploy retries the wasm build in WSL Ubuntu when `cargo` and `wasm32v1-none` are installed there.
+
 ```bash
 npm install
 npm run setup
@@ -29,7 +33,7 @@ Setup writes secrets to `.env`. Deploy writes contract IDs to `.env` only after 
 
 On Windows PowerShell, if `npm` is blocked by the execution policy, use `npm.cmd` for the same commands.
 
-Deploy currently expects Stellar CLI at `C:\Program Files (x86)\Stellar CLI\stellar.exe`. The hackathon Resources tab pins Stellar CLI 30.0.1.
+A fresh clone does not include the income verification key or the UltraHonk verifier wasm. Deploy generates the key with the WASM prover and builds the pinned Nethermind verifier `ultrahonk_soroban_verifier-v0.2.0-beta.1`.
 
 ## The loop
 

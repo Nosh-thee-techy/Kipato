@@ -95,7 +95,7 @@ x402 on Stellar is listed under Agent Payments. Testnet is the right network for
 
 These are notes for submission, not silent fixes:
 
-- `scripts/deploy.mjs` looks for Stellar CLI **30.1.0** at `C:\Program Files (x86)\Stellar CLI\stellar.exe`. The Resources tab pins **30.0.1**.
+- `scripts/deploy.mjs` uses Stellar CLI **30.1.0** from `PATH`, `STELLAR_BIN`, a local download, or the Windows installer path. The Resources tab pins **30.0.1**.
 - The API depends on `@stellar/stellar-sdk` `^17.5.0`. The Resources tab pins JavaScript SDK **17.4.0**.
 - `package.json` says Node `>=20`. The Resources tab asks for Node **22.12 or later**.
 - The root repo has no license file. The rules let the entrant choose a license; the public repo still needs one before submit if the team wants a stated license.
