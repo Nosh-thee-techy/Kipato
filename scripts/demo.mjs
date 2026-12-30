@@ -108,7 +108,11 @@ for (const applicant of applicants) {
 
 try {
   const wanjiru = await proveSample("wanjiru-statement.txt", "30000", true);
-  const published = await post("/v1/publish", { proof: wanjiru.proof, expectedWalletHex: wanjiru.walletHex });
+  const published = await post("/v1/publish", {
+    proof: wanjiru.proof,
+    expectedWalletHex: wanjiru.walletHex,
+    holderName: "Wanjiru Njeri",
+  });
   console.log(`Wanjiru passport: ${published.link}`);
   console.log(`Wanjiru tx: ${published.txHash}`);
 } catch (error) {

@@ -200,6 +200,7 @@ export function WorkerPage() {
       const published = await api<{ nonceHex: string; txHash: string; link: string }>("/v1/publish", jsonBody({
         proof: proved.proof,
         expectedWalletHex: wallet.walletHex,
+        holderName: session?.name ?? "Worker",
       }));
       const record: PassportRecord = {
         name: session?.name ?? "Worker",

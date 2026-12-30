@@ -14,8 +14,9 @@ import {
   type SignedIncome,
 } from "@kipato/core";
 import { resolveCriteria, screenApplicants } from "./agent.js";
-import { readReceipt, readTrusted, verifyOnChain, type IncomeProofBundle } from "./chain.js";
+import { findVerifyTxHash, readReceipt, readTrusted, verifyOnChain, type IncomeProofBundle } from "./chain.js";
 import { env } from "./env.js";
+import { cleanHolderName, loadHolderName, saveHolderName } from "./holders.js";
 import { requireSecret } from "./keys.js";
 import { mountPayment, paymentConfigured } from "./payment.js";
 import { proveIncome, type ProveResult } from "./prover.js";
@@ -214,7 +215,15 @@ export async function createApp(options: AppOptions = {}): Promise<Express> {
         return;
       }
       const issuerTrusted = await readTrusted(receipt.issuerIdHex);
-      const txHash = publishedTx.get(nonceHex) ?? null;
+      let txHash = publishedTx.get(nonceHex) ?? null;
+      if (!txHash) {
+        try {
+          txHash = await findVerifyTxHash(receipt);
+          if (txHash) publishedTx.set(nonceHex, txHash);
+        } catch {
+          txHash = null;
+        }
+      }
       const body = {
         ...receipt,
         nonceHex,
@@ -226,6 +235,7 @@ export async function createApp(options: AppOptions = {}): Promise<Express> {
         explorer: txHash ? testnetExplorerTxUrl(txHash) : null,
         learned: "pass for the threshold, the month count, and who signed the data",
         hidden: "the statement, clients, balances and exact monthly amounts",
+        holderName: await loadHolderName(nonceHex),
       };
       receiptCache.set(nonceHex, { expiresAt: Date.now() + 30_000, body });
       res.json(body);
@@ -261,6 +271,8 @@ export async function createApp(options: AppOptions = {}): Promise<Express> {
       // The service pays the testnet fee so a landlord can open a link with no wallet.
       const chain = await verifyOnChain(bundle);
       publishedTx.set(proof.nonceHex, chain.txHash);
+      const holderName = cleanHolderName(req.body?.holderName);
+      if (holderName) await saveHolderName(proof.nonceHex, holderName);
       receiptCache.delete(proof.nonceHex);
       const proto = String(req.headers["x-forwarded-proto"] ?? req.protocol ?? "http");
       const host = String(req.headers["x-forwarded-host"] ?? req.headers.host ?? `127.0.0.1:${process.env.WEB_PORT ?? "5173"}`);
@@ -268,6 +280,7 @@ export async function createApp(options: AppOptions = {}): Promise<Express> {
         nonceHex: proof.nonceHex,
         txHash: chain.txHash,
         explorer: chain.explorer,
+        holderName,
         link: `${proto}://${host}/p/${proof.nonceHex}?tx=${chain.txHash}`,
         simulatedIssuer: true,
       });
